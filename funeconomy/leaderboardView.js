@@ -1,6 +1,6 @@
 const {
     ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize,
-    ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags, escapeMarkdown
+    ActionRowBuilder, SectionBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags, escapeMarkdown
 } = require('discord.js');
 const cfg = require('./config');
 const { fmt } = require('./utils');
@@ -90,8 +90,8 @@ async function build(client, guild, viewer, state) {
     const header = cat.desc;
 
     const pct = topPercent(mine.rank, data.total);
+    const statsTitle = '### <:trackstats:1563476992853278830> Your Current Stats';
     const stats = [
-        '### <:trackstats:1563476992853278830> Your Current Stats',
         `-# **User:** @${escapeMarkdown(viewer.username)}`,
         `-# **Rank:** ${mine.rank ? `#${fmt(mine.rank)} *(Top ${pct}%)*` : 'Unranked'}`,
         ...(cat.stat && mine.row ? cat.stat(mine.row, fmt).map((l) => `-# ${l}`) : [`-# **${cat.statLabel}:** ${fmt(mine.value)}`])
@@ -106,7 +106,8 @@ async function build(client, guild, viewer, state) {
         const detail = cat.row ? cat.row(row, fmt) : `${cat.rowLabel}: \`${fmt(row.v)}\``;
         return `${prefix} ${name}${you}\n${String(detail).split('\n').map((l) => `-# ${l}`).join('\n')}`;
     }));
-    const rankings = `### <:trophy_gold:1565277035880910848> Rankings\n${lines.length ? lines.join('\n') : 'Nobody is on this leaderboard yet!'}`;
+    const rankingsTitle = '### <:trophy_gold:1565277035880910848> Rankings';
+    const rankings = lines.length ? lines.join('\n') : 'Nobody is on this leaderboard yet!';
 
     const nowSec = Math.floor((state.updatedAt ?? Date.now()) / 1000);
     const footer = `-# Last updated: <t:${nowSec}:R> • Total ${cat.totalLabel || 'players'}: ${fmt(data.total)}`;
@@ -116,15 +117,16 @@ async function build(client, guild, viewer, state) {
         .addActionRowComponents(categoryMenu({ ownerId: state.ownerId, scope, current: key, expired, guild, my: state.my, one: state.one }))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(header))
         .addSeparatorComponents(divider())
+        // Seperti OwO: tombol My Rank di kanan judul "Your Current Stats", Top di kanan judul "Rankings".
+        .addSectionComponents(new SectionBuilder()
+            .addTextDisplayComponents(new TextDisplayBuilder().setContent(statsTitle))
+            .setButtonAccessory(btn(id('me', myPage ?? 1), { expired, label: 'My Rank', emoji: '<:myrank:1565277033804603512>', disabled: !myPage || myPage === data.page })))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(stats))
-        .addActionRowComponents(new ActionRowBuilder().addComponents(
-            btn(id('me', myPage ?? 1), { expired, label: 'My Rank', emoji: '<:myrank:1565277033804603512>', disabled: !myPage || myPage === data.page })
-        ))
         .addSeparatorComponents(divider())
+        .addSectionComponents(new SectionBuilder()
+            .addTextDisplayComponents(new TextDisplayBuilder().setContent(rankingsTitle))
+            .setButtonAccessory(btn(id('top', 1), { expired, label: 'Top', emoji: '<:trackstats:1563476992853278830>', disabled: data.page === 1 })))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(rankings))
-        .addActionRowComponents(new ActionRowBuilder().addComponents(
-            btn(id('top', 1), { expired, label: 'Top', emoji: '<:trackstats:1563476992853278830>', disabled: data.page === 1 })
-        ))
         .addSeparatorComponents(divider())
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(footer))
         .addActionRowComponents(new ActionRowBuilder().addComponents(
