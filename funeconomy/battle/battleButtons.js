@@ -94,7 +94,6 @@ async function handleReroll(interaction, parts) {
 	const doc = await weaponDb.getWeaponDoc(uwid, ownerId);
 	const current = weaponDb.parseWeapon(doc);
 	const next = weaponDb.pendingWeapon(doc);
-	const rrType = doc.pending?.type;
 	if (!current || !next) {
 		return interaction.update(weaponView.rerollGone());
 	}
@@ -102,20 +101,20 @@ async function handleReroll(interaction, parts) {
 	if (action === 'confirm') {
 		const saved = await weaponDb.confirmReroll(ownerId, uwid);
 		return interaction.update(weaponView.rerollMessage(ownerId, name, current, next, {
-			disabled: true, type: rrType, color: 0x00ff00, shards: await crateDb.getShards(ownerId),
+			disabled: true, color: 0x00ff00, shards: await crateDb.getShards(ownerId),
 			note: saved ? undefined : 'Failed to change weapon stats!'
 		}));
 	}
 	if (action === 'cancel') {
 		await weaponDb.cancelReroll(ownerId, uwid);
-		return interaction.update(weaponView.rerollMessage(ownerId, name, current, next, { disabled: true, type: rrType, color: EXPIRED_COLOR, shards: await crateDb.getShards(ownerId) }));
+		return interaction.update(weaponView.rerollMessage(ownerId, name, current, next, { disabled: true, color: EXPIRED_COLOR, shards: await crateDb.getShards(ownerId) }));
 	}
 	if (action === 'again') {
 		const type = doc.pending.type;
 		const result = await weaponDb.startReroll(ownerId, uwid, type);
 		if (result.error === 'shards') {
 			// Embed jadi abu-abu, lalu pesan error terpisah yang hilang sendiri setelah 5 detik (seperti OwO)
-			await interaction.update(weaponView.rerollMessage(ownerId, name, current, next, { disabled: true, type: rrType, color: EXPIRED_COLOR, shards: await crateDb.getShards(ownerId) }));
+			await interaction.update(weaponView.rerollMessage(ownerId, name, current, next, { disabled: true, color: EXPIRED_COLOR, shards: await crateDb.getShards(ownerId) }));
 			const warn = await interaction.channel?.send({
 				content: `🚫 | **${name}**, you need ${weaponDb.REROLL_PRICE} ${emojis.shard()} Weapon Shards to reroll a weapon!`,
 				allowedMentions: { parse: [] }
@@ -124,7 +123,9 @@ async function handleReroll(interaction, parts) {
 			return;
 		}
 		if (result.error) return interaction.update(weaponView.rerollGone());
-		return interaction.update(weaponView.rerollMessage(ownerId, name, result.weapon, result.next, { shards: result.shards, type: rrType }));
+		await interaction.update(weaponView.rerollMessage(ownerId, name, result.weapon, result.next, { shards: result.shards }));
+		// Perbandingan stat ala Neon: pesan baru yang membalas embed reroll.
+		return weaponView.sendRerollStat(interaction.message, weaponView.rerollStatMessage(result.weapon, result.next, { type })).catch(() => {});
 	}
 }
 
@@ -135,7 +136,7 @@ async function handleWeaponSell(interaction, parts) {
 	if (interaction.user.id !== ownerId) return ephemeral(interaction, "This isn't your sell!");
 	const current = await weaponDb.findRankWeapons(ownerId, rank);
 	if (action === 'cancel') {
-		return interaction.update({ ...weaponView.sellMessage(ownerId, rank, current, { disabled: true, type: rrType, color: EXPIRED_COLOR, withFile: false }) });
+		return interaction.update({ ...weaponView.sellMessage(ownerId, rank, current, { disabled: true, color: EXPIRED_COLOR, withFile: false }) });
 	}
 	const removed = await weaponDb.removeRank(ownerId, rank);
 	if (!removed.deleted) {
@@ -161,7 +162,7 @@ async function handleWeaponDismantle(interaction, parts) {
 	if (interaction.user.id !== ownerId) return ephemeral(interaction, "This isn't your dismantle!");
 	const current = await weaponDb.findRankWeapons(ownerId, rank);
 	if (action === 'cancel') {
-		return interaction.update({ ...weaponView.sellMessage(ownerId, rank, current, { disabled: true, type: rrType, color: EXPIRED_COLOR, withFile: false, mode: 'dismantle' }) });
+		return interaction.update({ ...weaponView.sellMessage(ownerId, rank, current, { disabled: true, color: EXPIRED_COLOR, withFile: false, mode: 'dismantle' }) });
 	}
 	const removed = await weaponDb.removeRank(ownerId, rank);
 	if (!removed.deleted) {
@@ -189,7 +190,7 @@ async function handleSingleDismantle(interaction, parts) {
 	const gone = (text) => interaction.update({ content: `**🚫 | ${name}**, ${text}`, embeds: [], components: [], attachments: [], allowedMentions: { parse: [] } });
 	if (!weapon) return gone('I could not find that weapon!');
 	if (action === 'cancel') {
-		return interaction.update({ ...weaponView.sellOneMessage(ownerId, weapon, { disabled: true, type: rrType, color: EXPIRED_COLOR, withFile: false, mode: 'dismantle' }) });
+		return interaction.update({ ...weaponView.sellOneMessage(ownerId, weapon, { disabled: true, color: EXPIRED_COLOR, withFile: false, mode: 'dismantle' }) });
 	}
 	const result = await weaponDb.removeWeapon(ownerId, uwid);
 	if (result.error === 'equipped') return gone('please unequip the weapon to dismantle it!');
@@ -214,7 +215,7 @@ async function handleSingleSell(interaction, parts) {
 	const gone = (text) => interaction.update({ content: `**🚫 | ${name}**, ${text}`, embeds: [], components: [], attachments: [], allowedMentions: { parse: [] } });
 	if (!weapon) return gone('I could not find that weapon!');
 	if (action === 'cancel') {
-		return interaction.update({ ...weaponView.sellOneMessage(ownerId, weapon, { disabled: true, type: rrType, color: EXPIRED_COLOR, withFile: false }) });
+		return interaction.update({ ...weaponView.sellOneMessage(ownerId, weapon, { disabled: true, color: EXPIRED_COLOR, withFile: false }) });
 	}
 	const result = await weaponDb.removeWeapon(ownerId, uwid);
 	if (result.error === 'equipped') return gone('please unequip the weapon to sell it!');

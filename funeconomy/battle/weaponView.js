@@ -175,6 +175,55 @@ function descriptionLines(weapon) {
 	return lines;
 }
 
+/* Satu blok senjata untuk perbandingan reroll, format seperti OwO. */
+function rerollBlock(title, weapon) {
+	const lines = [
+		`### ${weapon.emoji} \`[${title}]\` ${weapon.fullName}`,
+		`**ID:** \`${weapon.uwid}\``,
+		`**Quality:** ${weapon.rank.emoji} ${weapon.avgQuality}%`,
+		`**Wear:** \`${weapon.wearName?.toUpperCase()}\``,
+		`**Weapon Cost:** ${Math.ceil(weapon.manaCost)} ${WeaponInterface.wpEmoji}`,
+		'',
+		...descriptionLines(weapon)
+	];
+	return lines.join('\n');
+}
+
+/*
+ * Perbandingan reroll (CURRENT vs NEW) seperti OwO: satu container (Components V2) berisi teks,
+ * pemisah, dan tombol di dalamnya. customId: fbattle:rr:<confirm|cancel|shards|again>:<owner>:<uwid>
+ */
+function rerollMessage(ownerId, ownerName, oldWeapon, newWeapon, { disabled = false, color = EMBED_COLOR, note, shards } = {}) {
+	let head = `### ${ownerName} spent ${weaponDb.REROLL_PRICE} ${emojis.shard()} Weapon Shards to reroll!`;
+	if (oldWeapon.wear.id !== newWeapon.wear.id) {
+		head += `\n⚠️ Your wear will change from \`${oldWeapon.wearName}\` to \`${newWeapon.wearName}\`!`;
+	}
+	if (note) head += `\n${note}`;
+
+	const id = (action) => `${PREFIX}:rr:${action}:${ownerId}:${oldWeapon.ruwid}`;
+	const buttons = [
+		button(id('confirm'), { label: 'Confirm', emoji: emojis.get('check'), style: 3, disabled }),
+		button(id('cancel'), { label: 'Cancel', emoji: emojis.get('cross'), style: 4, disabled })
+	];
+	// Tombol abu-abu (tidak bisa diklik) berisi sisa Weapon Shards, seperti OwO.
+	if (shards !== undefined && shards !== null) {
+		buttons.push(button(id('shards'), { label: Number(shards).toLocaleString('en-US'), emoji: emojis.shard(), style: 2, disabled: true }));
+	}
+	buttons.push(button(id('again'), { label: 'Reroll', emoji: emojis.get('reroll'), style: 1, disabled }));
+
+	const components = [
+		text(head),
+		separator(),
+		text(rerollBlock('CURRENT', oldWeapon)),
+		separator(),
+		text(rerollBlock('NEW', newWeapon)),
+		separator(),
+		text(`-# Reroll Changes: ${newWeapon.rrCount} | Reroll Attempts: ${newWeapon.rrAttempt}`),
+		{ type: 1, components: buttons }
+	];
+	return { content: '', embeds: [], components: [{ type: 17, accent_color: color, components }], flags: V2 };
+}
+
 /* ---- Perbandingan reroll gaya Neon: ringkas, panah hijau/merah per stat, blueprint di bawah ---- */
 const STAT_EMOJIS = () => [WeaponInterface.wpEmoji, WeaponInterface.magEmoji, WeaponInterface.strEmoji, WeaponInterface.hpEmoji, WeaponInterface.prEmoji, WeaponInterface.mrEmoji].filter(Boolean);
 
@@ -237,44 +286,51 @@ const shortWeapon = (name) => { const w = words(name); return w.length > 1 ? w[0
 const shortPassive = (name) => { const w = words(name); return w.length > 1 ? w[0][0] + w[w.length - 1].slice(0, 3) : (w[0] || '').slice(0, 4); };
 const blueprint = (weapon) => `${shortWeapon(weapon.name)} ${weapon.qualities.join(',')}${weapon.passives.map((p) => ` ${shortPassive(p.name)} ${p.qualities.join(',')}`).join('')}`;
 
+// Warna embed perbandingan = warna rarity senjata NEW (sama dengan warna bingkai ikon rank).
+const RARITY_COLOR = { common: 0xc85857, uncommon: 0x3eb2c7, rare: 0xf2bc47, epic: 0x5372ff, mythical: 0xac68ff, legendary: 0xffec47, fabled: 0x88deff };
+
 /*
- * Perbandingan reroll gaya Neon (Components V2): judul + shards + stat rekomendasi, blok Current dan New
- * dengan panah, blueprint, lalu tombol. Reroll berikutnya mengedit pesan yang sama.
- * customId: fbattle:rr:<confirm|cancel|shards|again>:<owner>:<uwid>
+ * Pesan perbandingan stat gaya Neon: dikirim sebagai BALASAN ke embed sw rr setiap kali reroll.
+ * Embed sw rr sendiri tidak berubah. Tanpa tombol.
  */
-function rerollMessage(ownerId, ownerName, oldWeapon, newWeapon, { disabled = false, color = EMBED_COLOR, note, shards, type } = {}) {
+function rerollStatMessage(oldWeapon, newWeapon, { type } = {}) {
 	let recStats = null;
 	try { recStats = require('../commands/dex')._internals.weaponRecStats(newWeapon.id); } catch { recStats = null; }
 	const kind = type === 'p' ? 'Passive reroll' : 'Stat reroll';
 	let head = `### ${kind} | ${newWeapon.emoji} ${newWeapon.name} ( \`${newWeapon.uwid}\` )\n**Shards spent:** ${weaponDb.REROLL_PRICE} ${emojis.shard()}`;
 	if (recStats) head += `\n**Recommended stats:** ${recStats}`;
-	if (oldWeapon.wear.id !== newWeapon.wear.id) {
-		head += `\n⚠️ Your wear will change from \`${oldWeapon.wearName}\` to \`${newWeapon.wearName}\`!`;
-	}
-	if (note) head += `\n${note}`;
-
-	const id = (action) => `${PREFIX}:rr:${action}:${ownerId}:${oldWeapon.ruwid}`;
-	const buttons = [
-		button(id('confirm'), { label: 'Confirm', emoji: emojis.get('check'), style: 3, disabled }),
-		button(id('cancel'), { label: 'Cancel', emoji: emojis.get('cross'), style: 4, disabled })
-	];
-	// Tombol abu-abu (tidak bisa diklik) berisi sisa Weapon Shards.
-	if (shards !== undefined && shards !== null) {
-		buttons.push(button(id('shards'), { label: Number(shards).toLocaleString('en-US'), emoji: emojis.shard(), style: 2, disabled: true }));
-	}
-	buttons.push(button(id('again'), { label: 'Reroll', emoji: emojis.get('reroll'), style: 1, disabled }));
-
 	const components = [
 		text(head),
 		text(neonBlock('Current', oldWeapon)),
 		text(neonBlock('New', newWeapon, oldWeapon)),
-		text(`**New blueprint:** ${blueprint(newWeapon)}`),
-		separator(),
-		text(`-# Reroll Changes: ${newWeapon.rrCount} | Reroll Attempts: ${newWeapon.rrAttempt}`),
-		{ type: 1, components: buttons }
+		text(`**New blueprint:** ${blueprint(newWeapon)}`)
 	];
-	return { content: '', embeds: [], components: [{ type: 17, accent_color: color, components }], flags: V2 };
+	return { content: '', embeds: [], components: [{ type: 17, accent_color: RARITY_COLOR[String(newWeapon.rank.name).toLowerCase()] ?? EMBED_COLOR, components }], flags: V2 };
 }
+
+/* Pesan perbandingan stat per embed reroll: kirim sebagai balasan sekali, reroll berikutnya mengedit pesan yang sama. */
+const statMessages = new Map(); // id embed reroll -> pesan perbandingan
+async function sendRerollStat(embedMessage, payload) {
+	const known = statMessages.get(embedMessage.id);
+	if (known) {
+		try { return await known.edit(payload); } catch { statMessages.delete(embedMessage.id); }
+	}
+	// Bot sempat restart: cari balasan lama ke embed yang sama sebelum membuat yang baru.
+	try {
+		const recent = await embedMessage.channel.messages.fetch({ after: embedMessage.id, limit: 30 });
+		const found = recent.find((m) => m.reference?.messageId === embedMessage.id && m.author.id === embedMessage.client.user.id);
+		if (found) {
+			await found.edit(payload);
+			statMessages.set(embedMessage.id, found);
+			return found;
+		}
+	} catch { /* lanjut kirim baru */ }
+	const sent = await embedMessage.reply({ ...payload, allowedMentions: { parse: [], repliedUser: false } });
+	statMessages.set(embedMessage.id, sent);
+	if (statMessages.size > 500) statMessages.delete(statMessages.keys().next().value);
+	return sent;
+}
+
 
 /* Pesan reroll yang sudah tidak berlaku (senjata sudah berubah / reroll dibatalkan) */
 function rerollGone() {
@@ -384,4 +440,4 @@ async function crateViewMessage(ownerId, ownerName, uwids, index, crateMessageId
 /* Nama pemilik ala OwO: "@username" (teks biasa, bukan mention dan bukan display name) */
 const ownerTag = (user) => `@${String(user?.username ?? 'unknown').replace(/([\\_*~`|>])/g, '\\$1')}`;
 
-module.exports = { emojiImageUrl, ownerTag, crateViewMessage, sellMessage, sellOneMessage, PREFIX, PER_PAGE, listMessage, helpText, RANK_NAMES, SORT_LABELS, detailEmbed, describeWeapon, rerollMessage, rerollGone, weaponIcons };
+module.exports = { emojiImageUrl, ownerTag, crateViewMessage, sellMessage, sellOneMessage, PREFIX, PER_PAGE, listMessage, helpText, RANK_NAMES, SORT_LABELS, detailEmbed, describeWeapon, rerollMessage, rerollStatMessage, sendRerollStat, rerollGone, weaponIcons };
