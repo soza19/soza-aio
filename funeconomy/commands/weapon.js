@@ -146,10 +146,13 @@ async function reroll(message, args) {
     if (result.error === 'missing') return fail(message, `I could not find a weapon with that unique weapon id! Please use \`${cfg.PREFIX}weapon\` for the weapon ID!`, 4000);
     if (result.error === 'disabled') return fail(message, "you cannot reroll this weapon!", 3000);
     if (result.error === 'shards') return fail(message, `you need ${weaponDb.REROLL_PRICE} ${emojis.shard()} Weapon Shards to reroll a weapon!`, 4000);
-    return track(await message.channel.send({
-        ...weaponView.rerollMessage(message.author.id, userName(message.guild, message.author), result.weapon, result.next, { shards: result.shards, type }),
+    const sent = track(await message.channel.send({
+        ...weaponView.rerollMessage(message.author.id, userName(message.guild, message.author), result.weapon, result.next, { shards: result.shards }),
         allowedMentions: { parse: [] }
     }));
+    // Perbandingan stat ala Neon: pesan baru yang membalas embed reroll.
+    await weaponView.sendRerollStat(sent, weaponView.rerollStatMessage(result.weapon, result.next, { type })).catch(() => {});
+    return sent;
 }
 
 // sweapon [sort] [101+ filter] | <id> | <id> <animal|pos> | unequip <id> | rr <id> passive|stat | fav <id>
