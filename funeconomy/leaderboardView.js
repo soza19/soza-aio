@@ -62,7 +62,7 @@ function categoryMenu({ ownerId, scope, current, expired, guild, my }) {
 function buildPicker(guild, state) {
     const { scope, ownerId, expired } = state;
     const title = scope === 'guild'
-        ? `### 🏠 Please select a server leaderboard category:`
+        ? `### ${top.globe()} Please select a server leaderboard category:`
         : `### ${top.globe()} Please select a global leaderboard category:`;
     const container = new ContainerBuilder()
         .setAccentColor(expired ? ACCENT_EXPIRED : ACCENT)
@@ -103,7 +103,7 @@ async function build(client, guild, viewer, state) {
         const prefix = pos <= 3 ? MEDALS[pos - 1] : `**${pos}.**`;
         const you = row.uid === viewer.id ? ' <:you:1565566050836152350>' : '';
         const detail = cat.row ? cat.row(row, fmt) : `${cat.rowLabel}: \`${fmt(row.v)}\``;
-        return `${prefix} ${name}${you}\n-# ${detail}`;
+        return `${prefix} ${name}${you}\n${String(detail).split('\n').map((l) => `-# ${l}`).join('\n')}`;
     }));
     const rankings = `### <:trophy_gold:1565277035880910848> Rankings\n${lines.length ? lines.join('\n') : 'Nobody is on this leaderboard yet!'}`;
 

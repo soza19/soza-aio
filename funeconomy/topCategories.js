@@ -28,19 +28,29 @@ const FunGuildBoss = require('../models/funeconomy/guildBoss');
 const { RANKS, ANIMALS, ANIMALS_BY_RANK } = require('./zoo/data');
 const { toLvl } = require('./battle/animalUtil');
 
-// Kategori tanpa data di soza (belum dicatat): tetap tampil di menu seperti OwO, isinya kosong.
-const NO_DATA = () => [{ $match: { _id: { $exists: false } } }];
-
-const zooBranches = Object.entries(ANIMALS_BY_RANK)
-    .filter(([rank, names]) => names.length && RANKS[rank])
-    .map(([rank, names]) => ({ case: { $in: ['$name', names] }, then: RANKS[rank].points }));
+const zooRankBranches = Object.entries(ANIMALS_BY_RANK)
+    .filter(([, names]) => names.length)
+    .map(([rank, names]) => ({ case: { $in: ['$name', names] }, then: rank }));
+const zooPointBranches = Object.keys(RANKS).map((rank) => ({ case: { $eq: ['$$x.r', rank] }, then: RANKS[rank].points }));
+const SCORE_LABEL = { hidden: 'H', special: 'S', fabled: 'F', bot: 'B', gem: 'G', legendary: 'L', mythical: 'M', epic: 'E', rare: 'R', uncommon: 'U', common: 'C' };
+const SCORE_ORDER = ['hidden', 'special', 'fabled', 'bot', 'gem', 'legendary', 'mythical', 'epic', 'rare', 'uncommon', 'common'];
+// Rincian per rank, sama dengan baris di bawah "Zoo Points" pada sz, mis. "H-3, G-254, L-352, ... C-62658".
+function zooScore(ranks) {
+    const by = {};
+    for (const x of ranks || []) by[x.r] = (by[x.r] || 0) + x.n;
+    return SCORE_ORDER.filter((id) => by[id] > 0 || ['mythical', 'epic', 'rare', 'uncommon', 'common'].includes(id))
+        .map((id) => `${SCORE_LABEL[id]}-${by[id] || 0}`).join(', ');
+}
 
 // Urutan & judul sama seperti menu "owo top". "Cowoncy" -> Cash, "OwO" -> Soza.
 const CATEGORIES = {
     huntbot: {
         name: 'Huntbot', desc: 'Leaderboard for the total animal essence within your huntbot.', emoji: '🤖',
         statLabel: 'Total Essence', rowLabel: 'total essence', model: FunAutohunt,
-        stages: () => [{ $match: { essence: { $gt: 0 } } }, { $project: { uid: '$userId', v: '$essence' } }]
+        stages: () => [
+            { $project: { uid: '$userId', v: { $max: ['$total', { $add: ['$essence', '$efficiency', '$duration', '$cost', '$gain', '$exp', '$radar'] }] } } },
+            { $match: { v: { $gt: 0 } } }
+        ]
     },
     battlestreak: {
         name: 'Battle Streak', desc: 'Leaderboard for the current highest battle streak achieved.', emoji: '⚔️',
@@ -54,10 +64,6 @@ const CATEGORIES = {
         name: 'Cash', desc: 'Leaderboard for the amount of cash you have.', emoji: cfg.CASH_EMOJI,
         statLabel: 'Cash', rowLabel: 'cash', model: FunEconomy, fe: true,
         stages: () => [{ $match: { cash: { $gt: 0 } } }, { $project: { uid: '$userId', v: '$cash' } }]
-    },
-    curse: {
-        name: 'Curse', desc: 'Leaderboard for your luck points from curses.', emoji: '💀',
-        statLabel: 'Curse', rowLabel: 'curse', model: FunEconomy, fe: true, stages: NO_DATA
     },
     daily: {
         name: 'Daily Streak', desc: 'Leaderboard for the current highest daily streak.', emoji: '📅',
@@ -88,10 +94,6 @@ const CATEGORIES = {
             { $project: { uid: '$_id', v: 1 } }
         ]
     },
-    highlow: {
-        name: 'HighLow Cashout', desc: 'Leaderboard for the highest HighLow cashout.', emoji: cfg.CASH_EMOJI,
-        statLabel: 'Cashout', rowLabel: 'cashout', model: FunEconomy, fe: true, stages: NO_DATA
-    },
     level: {
         name: 'Level', desc: 'Leaderboard for user levels.', emoji: '📊',
         statLabel: 'XP', model: FunEconomy, fe: true,
@@ -109,46 +111,32 @@ const CATEGORIES = {
         row: (r, f) => `${ANIMALS[r.animal]?.uni ?? ''} ${r.nick || r.animal} - Lvl: ${toLvl(r.v).lvl} ${f(r.v)} xp`,
         plain: true
     },
-    soza: {
-        name: 'Soza', desc: 'Leaderboard for the number of times you said `soza` in the chat.', emoji: '💬',
-        statLabel: 'Count', rowLabel: 'count', model: FunEconomy, fe: true, stages: NO_DATA
-    },
-    questseal: {
-        name: 'Quest Seal', desc: 'Leaderboard for quest seal totals.', emoji: '🏅',
-        statLabel: 'Seals', rowLabel: 'seals', model: FunEconomy, fe: true, stages: NO_DATA
-    },
-    cookie: {
-        name: 'Cookie', desc: 'Leaderboard for the amount of cookies you have received.', emoji: '🍪',
-        statLabel: 'Cookies', rowLabel: 'cookies', model: FunEconomy, fe: true, stages: NO_DATA
-    },
     shard: {
         name: 'Weapon Shard', desc: 'Leaderboard for the amount of weapon shards you currently have.', get emoji() { return emojis.shard(); },
         statLabel: 'Shards', rowLabel: 'shards', model: FunCrate,
         stages: () => [{ $match: { shards: { $gt: 0 } } }, { $project: { uid: '$userId', v: '$shards' } }]
     },
-    streakbreaker: {
-        name: 'Streak Breaker', desc: 'Leaderboard for the highest battle streak broken.', emoji: '⚔️',
-        statLabel: 'Streak', rowLabel: 'streak', model: FunEconomy, fe: true, stages: NO_DATA
-    },
     zoo: {
         name: 'Zoo', desc: 'Leaderboard for the number of animals points in your zoo.', emoji: '🌿',
-        statLabel: 'Zoo Points', rowLabel: 'zoo points', model: FunAnimal,
+        statLabel: 'Zoo Points', model: FunAnimal,
+        // Sama seperti sz: poin dihitung dari totalcount (semua yang pernah ditangkap).
         stages: () => [
-            { $match: { count: { $gt: 0 } } },
-            { $addFields: { p: { $switch: { branches: zooBranches, default: 0 } } } },
-            { $group: { _id: '$userId', v: { $sum: { $multiply: ['$count', '$p'] } } } },
-            { $match: { v: { $gt: 0 } } },
-            { $project: { uid: '$_id', v: 1 } }
+            { $match: { totalcount: { $gt: 0 } } },
+            { $addFields: { rk: { $switch: { branches: zooRankBranches, default: 'none' } } } },
+            { $group: { _id: { u: '$userId', r: '$rk' }, n: { $sum: '$totalcount' } } },
+            { $group: { _id: '$_id.u', ranks: { $push: { r: '$_id.r', n: '$n' } } } },
+            { $project: { uid: '$_id', ranks: 1, v: { $sum: { $map: { input: '$ranks', as: 'x', in: { $multiply: ['$$x.n', { $switch: { branches: zooPointBranches, default: 0 } }] } } } } } },
+            { $match: { v: { $gt: 0 } } }
         ],
-        row: (r, f) => `${f(r.v)} zoo points`, plain: true
+        row: (r, f) => `${f(r.v)} zoo points\n${zooScore(r.ranks)}`,
+        stat: (r, f) => [`**Zoo Points:** ${f(r.v)}`, `**Animals:** ${zooScore(r.ranks)}`]
     }
 };
 
 const ORDER = Object.keys(CATEGORIES);
 const ALIASES = {
     money: 'cash', cowoncy: 'cash', lvl: 'level', xp: 'level', streak: 'daily', battle: 'battlestreak', bs: 'battlestreak',
-    shards: 'shard', hunt: 'huntbot', animals: 'zoo', pets: 'pet', boss: 'bossdamage', bosses: 'bossdefeated',
-    seal: 'questseal', seals: 'questseal', cookies: 'cookie', breaker: 'streakbreaker'
+    shards: 'shard', hunt: 'huntbot', animals: 'zoo', pets: 'pet', boss: 'bossdamage', bosses: 'bossdefeated'
 };
 const resolveCategory = (key) => (CATEGORIES[key] ? key : ALIASES[key] || null);
 
