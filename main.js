@@ -1,4 +1,4 @@
-const { Client, GatewayIntentBits, Collection } = require('discord.js');
+const { Client, GatewayIntentBits, Collection, Options } = require('discord.js');
 require('dotenv').config();
 const config = require('./config.json');
 const colors = require('./UI/colors/colors');
@@ -8,7 +8,17 @@ const client = new Client({
     intents: Object.keys(GatewayIntentBits).map((a) => {
         return GatewayIntentBits[a];
     }),
-    partials: [Partials.Channel]
+    partials: [Partials.Channel],
+    // discord.js v14 menyimpan semua pesan tanpa batas; dengan MessageContent + semua intent, memori terus naik
+    // sampai "JavaScript heap out of memory". Batasi cache pesan per channel dan buang pesan lama berkala.
+    makeCache: Options.cacheWithLimits({
+        ...Options.DefaultMakeCacheSettings,
+        MessageManager: 100
+    }),
+    sweepers: {
+        ...Options.DefaultSweeperSettings,
+        messages: { interval: 600, lifetime: 3600 }
+    }
 });
 
 client.commands = new Collection();
