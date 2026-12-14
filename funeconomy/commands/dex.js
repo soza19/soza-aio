@@ -233,6 +233,7 @@ async function weaponDex(message, found) {
 }
 
 module.exports = {
+    _internals: { weaponRecStats: (id) => (WEAPON_REC[id] ? renderRec(WEAPON_REC[id].stats) : null) },
     name: 'dex',
     aliases: ['od', 'owodex'],
     async execute(message, args) {
