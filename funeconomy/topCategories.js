@@ -26,6 +26,7 @@ async function guildUserIds(guildId) {
 const FunAnimal = require('../models/funeconomy/animal');
 const FunGuildBoss = require('../models/funeconomy/guildBoss');
 const { RANKS, ANIMALS, ANIMALS_BY_RANK } = require('./zoo/data');
+const HuntBot = require('./zoo/huntbot');
 const { toLvl } = require('./battle/animalUtil');
 
 const zooRankBranches = Object.entries(ANIMALS_BY_RANK)
@@ -47,8 +48,9 @@ const CATEGORIES = {
     huntbot: {
         name: 'Huntbot', desc: 'Leaderboard for the total animal essence within your huntbot.', emoji: '🤖',
         statLabel: 'Total Essence', rowLabel: 'total essence', model: FunAutohunt,
+        stat: (r, f) => [`**Total Essence:** ${f(r.v)}`, `**Huntbot Rank:** ${emojis.robot(HuntBot.robotRank(r))}`],
         stages: () => [
-            { $project: { uid: '$userId', v: { $max: ['$total', { $add: ['$essence', '$efficiency', '$duration', '$cost', '$gain', '$exp', '$radar'] }] } } },
+            { $project: { uid: '$userId', efficiency: 1, duration: 1, cost: 1, gain: 1, exp: 1, radar: 1, v: { $max: ['$total', { $add: ['$essence', '$efficiency', '$duration', '$cost', '$gain', '$exp', '$radar'] }] } } },
             { $match: { v: { $gt: 0 } } }
         ]
     },

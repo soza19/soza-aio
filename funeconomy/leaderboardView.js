@@ -119,14 +119,12 @@ async function build(client, guild, viewer, state) {
         .addSeparatorComponents(divider())
         // Seperti OwO: tombol My Rank di kanan judul "Your Current Stats", Top di kanan judul "Rankings".
         .addSectionComponents(new SectionBuilder()
-            .addTextDisplayComponents(new TextDisplayBuilder().setContent(statsTitle))
+            .addTextDisplayComponents(new TextDisplayBuilder().setContent(`${statsTitle}\n${stats}`))
             .setButtonAccessory(btn(id('me', myPage ?? 1), { expired, label: 'My Rank', emoji: '<:myrank:1565277033804603512>', disabled: !myPage || myPage === data.page })))
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent(stats))
         .addSeparatorComponents(divider())
         .addSectionComponents(new SectionBuilder()
-            .addTextDisplayComponents(new TextDisplayBuilder().setContent(rankingsTitle))
+            .addTextDisplayComponents(new TextDisplayBuilder().setContent(`${rankingsTitle}\n${rankings}`))
             .setButtonAccessory(btn(id('top', 1), { expired, label: 'Top', emoji: '<:trackstats:1563476992853278830>', disabled: data.page === 1 })))
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent(rankings))
         .addSeparatorComponents(divider())
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(footer))
         .addActionRowComponents(new ActionRowBuilder().addComponents(
