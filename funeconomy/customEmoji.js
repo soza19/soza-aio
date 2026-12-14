@@ -112,6 +112,7 @@ DEFS.search = { fallback: '🔍' }; DEFS.reroll = { fallback: '🔄' }; DEFS.rer
 DEFS.star_off = { fallback: '⭐' }; DEFS.star_on = { fallback: '⭐' };
 DEFS.blank_box = { fallback: '⬜' }; DEFS.check = { fallback: '✅' }; DEFS.cross = { fallback: '❎' };
 DEFS.gear = { fallback: '⚙️' };
+DEFS.arrow_up = { fallback: '⬆️' }; DEFS.arrow_down = { fallback: '⬇️' }; // panah hijau/merah di perbandingan reroll (assets/emoji/arrow_*.png)
 DEFS.afk = { fallback: '💤' }; // ikon AFK (assets/emoji/afk.png)
 DEFS.stacklimit = { fallback: '📋' }; // ikon baris Stack Limit di deskripsi buff (assets/emoji/stacklimit.png)
 DEFS.attmag = { fallback: '⚔️' }; // ikon stat gabungan STR/MAG: "highest/lowest offense stat" (assets/emoji/attmag.png)
