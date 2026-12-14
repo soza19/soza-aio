@@ -43,12 +43,13 @@ const categoryTitle = (cat, scope, guild) => (scope === 'guild'
     : `Global ${cat.name} Leaderboard`);
 
 /** Menu pilih kategori. current = kategori yang sedang ditampilkan (atau null di halaman pilihan). */
-function categoryMenu({ ownerId, scope, current, expired, guild, my }) {
+function categoryMenu({ ownerId, scope, current, expired, guild, my, one }) {
     const menu = new StringSelectMenuBuilder()
-        .setCustomId(`${BUTTON_PREFIX}:cat:${ownerId}:${scope}${my ? ':my' : ''}`)
-        .setPlaceholder('Select a Category')
+        .setCustomId(`${BUTTON_PREFIX}:cat:${ownerId}:${scope}${my ? ':my' : ''}${one ? ':one' : ''}`)
+        .setPlaceholder(one ? 'Select a Leaderboard' : 'Select a Category')
         .setDisabled(!!expired);
-    for (const key of top.ORDER) {
+    // Dibuka langsung lewat `srank <kategori>`: menu hanya berisi kategori itu (seperti OwO).
+    for (const key of (one && current ? [current] : top.ORDER)) {
         const cat = top.CATEGORIES[key];
         const option = { label: categoryTitle(cat, scope, guild).slice(0, 100), description: cat.desc.slice(0, 100), value: key, default: key === current };
         const emoji = top.parseEmoji(cat.emoji);
@@ -84,7 +85,7 @@ async function build(client, guild, viewer, state) {
     const wantPage = state.jumpToMe && myPage ? myPage : state.page;
     const data = await top.fetchPage(key, { scope, guildId, page: wantPage, perPage: PER_PAGE });
     const expired = !!state.expired;
-    const id = (action, page) => `${BUTTON_PREFIX}:${action}:${state.ownerId}:${scope}:${key}:${page}${state.my ? ':my' : ''}`;
+    const id = (action, page) => `${BUTTON_PREFIX}:${action}:${state.ownerId}:${scope}:${key}:${page}${state.my ? ':my' : ''}${state.one ? ':one' : ''}`;
 
     const header = cat.desc;
 
@@ -112,7 +113,7 @@ async function build(client, guild, viewer, state) {
 
     const container = new ContainerBuilder()
         .setAccentColor(expired ? ACCENT_EXPIRED : ACCENT)
-        .addActionRowComponents(categoryMenu({ ownerId: state.ownerId, scope, current: key, expired, guild, my: state.my }))
+        .addActionRowComponents(categoryMenu({ ownerId: state.ownerId, scope, current: key, expired, guild, my: state.my, one: state.one }))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(header))
         .addSeparatorComponents(divider())
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(stats))
@@ -139,7 +140,7 @@ async function build(client, guild, viewer, state) {
 
 /** category (opsional): langsung buka kategori itu; kosong = tampilkan menu pilihan seperti OwO. */
 async function send(message, client, scope, category = null, my = false) {
-    const state = { ownerId: message.author.id, scope, cat: category, page: 1, my, jumpToMe: my };
+    const state = { ownerId: message.author.id, scope, cat: category, page: 1, my, jumpToMe: my, one: !!category };
     const payload = await build(client, message.guild, message.author, state);
     const sent = await message.channel.send({ ...payload, flags: MessageFlags.IsComponentsV2 });
     schedule(sent, { client, guild: message.guild, viewer: message.author, state: { ...state, updatedAt: Date.now() } });
@@ -169,7 +170,9 @@ async function handleButton(interaction) {
     let cat = isMenu ? interaction.values?.[0] : (parts[4] && top.CATEGORIES[parts[4]] ? parts[4] : 'cash');
     if (isMenu && !top.CATEGORIES[cat]) cat = null;
     const pageRaw = isMenu ? 1 : (parts[5] ?? parts[4]);
-    const my = isMenu ? parts[4] === 'my' : parts[6] === 'my';
+    const flags = parts.slice(isMenu ? 4 : 6);
+    const my = flags.includes('my');
+    const one = flags.includes('one');
     if (interaction.user.id !== ownerId) {
         return interaction.reply({
             content: `${cfg.EMOJI.ERROR} | This leaderboard isn't yours! Use \`${cfg.PREFIX}rank\` to open your own.`,
@@ -183,12 +186,12 @@ async function handleButton(interaction) {
     if (!timers.has(msg.id) && Date.now() - lastUpdated >= EXPIRE_MS) {
         await interaction.deferUpdate();
         const payload = await build(interaction.client, interaction.guild, interaction.user, {
-            ownerId, scope: realScope, cat, my, page: Number(pageRaw) || 1, updatedAt: lastUpdated, expired: true
+            ownerId, scope: realScope, cat, my, one, page: Number(pageRaw) || 1, updatedAt: lastUpdated, expired: true
         });
         return interaction.editReply(payload);
     }
     await interaction.deferUpdate();
-    const state = { ownerId, scope: realScope, cat, my, jumpToMe: my && isMenu, page: Number(pageRaw) || 1, updatedAt: Date.now() };
+    const state = { ownerId, scope: realScope, cat, my, one, jumpToMe: my && isMenu, page: Number(pageRaw) || 1, updatedAt: Date.now() };
     const payload = await build(interaction.client, interaction.guild, interaction.user, state);
     await interaction.editReply(payload);
     schedule(msg, { client: interaction.client, guild: interaction.guild, viewer: interaction.user, state });
