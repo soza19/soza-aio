@@ -175,26 +175,79 @@ function descriptionLines(weapon) {
 	return lines;
 }
 
-/* Satu blok senjata untuk perbandingan reroll, format seperti OwO. */
-function rerollBlock(title, weapon) {
-	const lines = [
-		`### ${weapon.emoji} \`[${title}]\` ${weapon.fullName}`,
-		`**ID:** \`${weapon.uwid}\``,
-		`**Quality:** ${weapon.rank.emoji} ${weapon.avgQuality}%`,
-		`**Wear:** \`${weapon.wearName?.toUpperCase()}\``,
-		`**Weapon Cost:** ${Math.ceil(weapon.manaCost)} ${WeaponInterface.wpEmoji}`,
-		'',
-		...descriptionLines(weapon)
-	];
-	return lines.join('\n');
+/* ---- Perbandingan reroll gaya Neon: ringkas, panah hijau/merah per stat, blueprint di bawah ---- */
+const STAT_EMOJIS = () => [WeaponInterface.wpEmoji, WeaponInterface.magEmoji, WeaponInterface.strEmoji, WeaponInterface.hpEmoji, WeaponInterface.prEmoji, WeaponInterface.mrEmoji].filter(Boolean);
+
+/* Ikon stat ke-i senjata: emoji stat terdekat setelah tanda "?" di statDesc. */
+function weaponStatIcon(weapon, i) {
+	const parts = String(weapon.statDesc || '').split('?');
+	const seg = parts[i + 1] ?? '';
+	const cut = seg.indexOf('**');
+	const near = cut > 0 ? seg.slice(0, cut) : seg;
+	const list = STAT_EMOJIS();
+	return list.find((e) => near.includes(e)) || list.find((e) => String(weapon.statDesc || '').includes(e)) || WeaponInterface.strEmoji;
 }
 
+const trimNum = (n) => String(Math.round(n * 100) / 100);
+const rankIcon = (q) => WeaponInterface.getRank(Math.max(0, Math.min(100, q))).emoji;
+
+/* Baris stat: WP dulu, lalu stat senjata; stat passive dipisah titik-titik. */
+function statRows(weapon) {
+	const main = [];
+	const hasMana = !!weapon.manaRange;
+	const n = weapon.qualities.length - (hasMana ? 1 : 0);
+	if (hasMana) {
+		main.push({ q: weapon.qualities[weapon.qualities.length - 1], icon: WeaponInterface.wpEmoji, value: weapon.stats[weapon.stats.length - 1], range: weapon.manaRange });
+	}
+	for (let i = 0; i < n; i++) {
+		main.push({ q: weapon.qualities[i], icon: weaponStatIcon(weapon, i), value: weapon.stats[i], range: weapon.qualityList[i] });
+	}
+	const pass = [];
+	for (const passive of weapon.passives) {
+		passive.qualities.forEach((q, i) => pass.push({ q, icon: passive.emoji, value: passive.stats[i], range: passive.qualityList[i] }));
+	}
+	return { main, pass };
+}
+
+/* Panah hijau = lebih bagus dari senjata sekarang, merah = lebih jelek, kosong = sama. */
+const arrowFor = (newQ, oldQ) => (oldQ === undefined || newQ === oldQ ? '' : newQ > oldQ ? emojis.get('arrow_up') : emojis.get('arrow_down'));
+
+function rowLine(row, ref) {
+	const arrow = ref ? arrowFor(row.q, ref.q) : '';
+	return `${arrow ? `${arrow} ` : ''}${row.icon} **${trimNum(row.value)}** (${row.range[0]}-${row.range[1]}: ${rankIcon(row.q)} ${row.q}%)`;
+}
+
+const DOTS = '………………………………';
+
+/* Blok "Current" / "New"; ref = senjata pembanding (untuk panah di blok New). */
+function neonBlock(title, weapon, ref) {
+	const cur = statRows(weapon);
+	const old = ref ? statRows(ref) : null;
+	const body = cur.main.map((r, i) => `> ${rowLine(r, old?.main[i])}`);
+	if (cur.pass.length) {
+		body.push(`> ${DOTS}`);
+		cur.pass.forEach((r, i) => body.push(`> ${rowLine(r, old?.pass[i])}`));
+	}
+	return [`**${title}:** ${weapon.rank.emoji} **${weapon.avgQuality}% max**`, '', ...body].join('\n');
+}
+
+/* Ejaan singkat untuk blueprint: "Resurrection Staff" -> rstaff, "Health Generation" -> hgen */
+const words = (name) => String(name).toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/).filter(Boolean);
+const shortWeapon = (name) => { const w = words(name); return w.length > 1 ? w[0][0] + w.slice(1).join('') : (w[0] || ''); };
+const shortPassive = (name) => { const w = words(name); return w.length > 1 ? w[0][0] + w[w.length - 1].slice(0, 3) : (w[0] || '').slice(0, 4); };
+const blueprint = (weapon) => `${shortWeapon(weapon.name)} ${weapon.qualities.join(',')}${weapon.passives.map((p) => ` ${shortPassive(p.name)} ${p.qualities.join(',')}`).join('')}`;
+
 /*
- * Perbandingan reroll (CURRENT vs NEW) seperti OwO: satu container (Components V2) berisi teks,
- * pemisah, dan tombol di dalamnya. customId: fbattle:rr:<confirm|cancel|shards|again>:<owner>:<uwid>
+ * Perbandingan reroll gaya Neon (Components V2): judul + shards + stat rekomendasi, blok Current dan New
+ * dengan panah, blueprint, lalu tombol. Reroll berikutnya mengedit pesan yang sama.
+ * customId: fbattle:rr:<confirm|cancel|shards|again>:<owner>:<uwid>
  */
-function rerollMessage(ownerId, ownerName, oldWeapon, newWeapon, { disabled = false, color = EMBED_COLOR, note, shards } = {}) {
-	let head = `### ${ownerName} spent ${weaponDb.REROLL_PRICE} ${emojis.shard()} Weapon Shards to reroll!`;
+function rerollMessage(ownerId, ownerName, oldWeapon, newWeapon, { disabled = false, color = EMBED_COLOR, note, shards, type } = {}) {
+	let recStats = null;
+	try { recStats = require('../commands/dex')._internals.weaponRecStats(newWeapon.id); } catch { recStats = null; }
+	const kind = type === 'p' ? 'Passive reroll' : 'Stat reroll';
+	let head = `### ${kind} | ${newWeapon.emoji} ${newWeapon.name} ( \`${newWeapon.uwid}\` )\n**Shards spent:** ${weaponDb.REROLL_PRICE} ${emojis.shard()}`;
+	if (recStats) head += `\n**Recommended stats:** ${recStats}`;
 	if (oldWeapon.wear.id !== newWeapon.wear.id) {
 		head += `\n⚠️ Your wear will change from \`${oldWeapon.wearName}\` to \`${newWeapon.wearName}\`!`;
 	}
@@ -205,7 +258,7 @@ function rerollMessage(ownerId, ownerName, oldWeapon, newWeapon, { disabled = fa
 		button(id('confirm'), { label: 'Confirm', emoji: emojis.get('check'), style: 3, disabled }),
 		button(id('cancel'), { label: 'Cancel', emoji: emojis.get('cross'), style: 4, disabled })
 	];
-	// Tombol abu-abu (tidak bisa diklik) berisi sisa Weapon Shards, seperti OwO.
+	// Tombol abu-abu (tidak bisa diklik) berisi sisa Weapon Shards.
 	if (shards !== undefined && shards !== null) {
 		buttons.push(button(id('shards'), { label: Number(shards).toLocaleString('en-US'), emoji: emojis.shard(), style: 2, disabled: true }));
 	}
@@ -213,10 +266,9 @@ function rerollMessage(ownerId, ownerName, oldWeapon, newWeapon, { disabled = fa
 
 	const components = [
 		text(head),
-		separator(),
-		text(rerollBlock('CURRENT', oldWeapon)),
-		separator(),
-		text(rerollBlock('NEW', newWeapon)),
+		text(neonBlock('Current', oldWeapon)),
+		text(neonBlock('New', newWeapon, oldWeapon)),
+		text(`**New blueprint:** ${blueprint(newWeapon)}`),
 		separator(),
 		text(`-# Reroll Changes: ${newWeapon.rrCount} | Reroll Attempts: ${newWeapon.rrAttempt}`),
 		{ type: 1, components: buttons }
