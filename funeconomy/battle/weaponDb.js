@@ -162,7 +162,8 @@ const SORTS = {
 /* Satu halaman senjata. Return { docs, total } */
 async function listWeapons(userId, { page = 0, perPage = 15, sort = 'id', wid, rank } = {}) {
 	const filter = { userId };
-	if (wid) filter.wid = wid;
+	// Filter jenis (sw <nomor inventory>) ikut menampilkan weapon boss dari jenis yang sama, seperti hitungan di inventory.
+	if (wid) filter.wid = wid > WeaponInterface.BOSS_OFFSET ? wid : { $in: [wid, wid + WeaponInterface.BOSS_OFFSET] };
 	if (Number.isInteger(rank) && rank >= 0 && rank < WeaponInterface.ranks.length) {
 		const { min, max, last } = rankBounds(rank);
 		filter.avg = min === 0 ? { $gte: 0 } : { $gt: min };
