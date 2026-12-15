@@ -28,7 +28,7 @@ async function findImage(message, arg) {
     return null;
 }
 
-const HELP = 'To use your own picture: send an image together with `s!profile background`, or reply to a message that has an image with `s!profile background`.\n'
+const HELP = 'To use your own picture or GIF: send an image/GIF together with `s!profile background`, or reply to a message that has an image/GIF with `s!profile background`.\n'
     + `Or choose a ready-made theme: \`s!profile background <name>\` (${Object.keys(THEMES).join(', ')}). Use \`default\` to reset.`;
 
 // Buat dan kirim kartu profil musik. Dipakai oleh `s!profile` dan langsung setelah mengganti background.
@@ -60,7 +60,9 @@ async function showProfile(message, user, client) {
             servers, friends, tracks
         }, formatDuration);
 
-        return reply(message, { files: [new AttachmentBuilder(png, { name: 'music-profile.png' })] });
+        // GIF kalau background-nya animasi, selain itu PNG
+        const animated = png.length > 4 && png.subarray(0, 4).toString('latin1') === 'GIF8';
+        return reply(message, { files: [new AttachmentBuilder(png, { name: animated ? 'music-profile.gif' : 'music-profile.png' })] });
     } catch (error) {
         console.error('Music profile error:', error);
         return reply(message, 'Failed to build the music profile. Please try again later.');
