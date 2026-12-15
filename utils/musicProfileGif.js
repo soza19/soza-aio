@@ -15,8 +15,17 @@ const TIMEOUT_MS = 45000;
 
 const isGif = (buffer) => !!buffer && buffer.length > 6 && buffer.subarray(0, 4).toString('latin1') === 'GIF8';
 
+// Program ffmpeg: dari paket ffmpeg-static kalau file-nya benar-benar ada, kalau tidak pakai `ffmpeg` dari PATH server.
+// (pnpm 10 tidak menjalankan skrip unduhan ffmpeg-static kecuali diizinkan di package.json.)
+let ffmpegPath;
 function ffmpegBin() {
-    try { return require('ffmpeg-static') || 'ffmpeg'; } catch { return 'ffmpeg'; }
+    if (ffmpegPath) return ffmpegPath;
+    ffmpegPath = 'ffmpeg';
+    try {
+        const bundled = require('ffmpeg-static');
+        if (bundled && require('fs').existsSync(bundled)) ffmpegPath = bundled;
+    } catch { /* pakai ffmpeg dari PATH */ }
+    return ffmpegPath;
 }
 
 // Paling banyak 2 ffmpeg berjalan bersamaan supaya bot tidak tersendat.
@@ -39,7 +48,8 @@ function limited(job) {
 
 const runFfmpeg = (args) => new Promise((resolve, reject) => {
     execFile(ffmpegBin(), ['-hide_banner', '-loglevel', 'error', '-y', ...args], { timeout: TIMEOUT_MS, maxBuffer: 1 << 20 }, (error, _out, stderr) => {
-        if (error) reject(new Error(`ffmpeg: ${String(stderr || error.message).trim().slice(0, 300)}`));
+        if (error?.code === 'ENOENT') reject(Object.assign(new Error('ffmpeg is not installed on this server'), { code: 'NO_FFMPEG' }));
+        else if (error) reject(new Error(`ffmpeg: ${String(stderr || error.message).trim().slice(0, 300)}`));
         else resolve();
     });
 });
