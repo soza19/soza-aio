@@ -68,10 +68,19 @@ function traitLine(label, t) {
     return `${label} - \`${t.stat}${t.prefix}\`\n${lv} ${bar(t.max ? 1 : t.currentxp, t.max ? 1 : t.maxxp).bar}`;
 }
 
+/** Peringkat global huntbot (sama dengan leaderboard); null kalau gagal / belum punya. */
+async function huntbotRank(userId) {
+    try {
+        const top = require('../topCategories');
+        const r = await top.rankOf('huntbot', userId, { scope: 'global' });
+        return r.rank || null;
+    } catch { return null; }
+}
+
 async function display(message, name, icon = BOT) {
     const progress = await claimAndAnnounce(message, name, icon);
     if (progress === 'claimed') return null;
-    const doc = await HuntBot.get(message.author.id);
+    const [doc, rank] = await Promise.all([HuntBot.get(message.author.id), huntbotRank(message.author.id)]);
     const t = HuntBot.readTraits(doc);
     const maxhunt = Math.floor(t.duration.stat * t.efficiency.stat);
     const body = [
@@ -99,7 +108,7 @@ async function display(message, name, icon = BOT) {
         author: { name: `${name}'s HuntBot`, icon_url: message.author.displayAvatarURL?.() },
         thumbnail: { url: botImage(icon) },
         description: body.join('\n').slice(0, 4096),
-        footer: { text: `@${message.author.username}` }
+        footer: { text: `${rank ? `Rank #${fmt(rank)} • ` : ''}@${message.author.username}` }
     });
 }
 
