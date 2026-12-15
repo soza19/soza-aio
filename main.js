@@ -57,6 +57,7 @@ client.on('interactionCreate', afkButtonHandler.execute);
 client.once('ready', async () => {
     console.log(`[ CORE ] Bot Name: ${client.user.tag}`);
     console.log(`[ CORE ] Client ID: ${client.user.id}`);
+    require('./utils/memoryLog').start(client); // catatan memori tiap 10 menit di log
     loadLogHandlers(client);
     new ModMailHandler(client);
     levelingHandler = new LevelingHandler(client);
