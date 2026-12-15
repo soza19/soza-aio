@@ -60,7 +60,7 @@ const FUN_ECONOMY_INFO = {
     sacrifice: { usage: '<animal|rank|all> [amount]', desc: 'Sacrifice animals for essence' },
     lootbox: { usage: '[open] [amount|all]',        desc: 'Check or open your lootboxes' },
     gem:     { usage: '[gem ids]',                  desc: 'See your gems or use them to boost hunting' },
-    autohunt: { usage: '[amount|essence|cancel]',   desc: 'Send the hunt bot out to hunt for you' },
+    autohunt: { usage: '[amount|duration] [password]',   desc: 'Send the hunt bot out to hunt for you' },
     upgrade: { usage: '[trait] [amount]',           desc: 'Upgrade your hunt bot with essence' },
     dex:     { usage: '[rank]',                     desc: 'See which animals you have discovered' },
     battle:  { usage: '[@user]',                    desc: 'Fight with your team of animals' },
