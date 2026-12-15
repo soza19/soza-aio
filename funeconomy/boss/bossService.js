@@ -19,7 +19,7 @@ const CONFIG = {
     STAY_MS: 60 * 60 * 1000, // boss kabur setelah 1 jam
     HP_MULT: 6, // pengali HP boss dari stat hewan biasa (semua server)
     // Khusus server dengan ID di variabel DISCORD_GUILD_ID (lihat isSpecialGuild)
-    TOTAL_HP: 20000, // total HP ketiga boss digabung (dibagi sesuai perbandingan HP asli tiap hewan)
+    TOTAL_HP: [20000, 30000], // total HP ketiga boss digabung, diacak saat boss muncul (dibagi sesuai perbandingan HP asli tiap hewan)
     BASE_LEVEL: 10, // level boss pertama; naik 1 tiap boss dikalahkan (maks MAX_LEVEL)
     MAX_LEVEL: 60,
     TICKETS_PER_DAY: 3,
@@ -90,7 +90,13 @@ function buildAnimals(doc) {
     // Server khusus: total HP ketiga boss = CONFIG.TOTAL_HP, dibagi sesuai perbandingan HP asli masing-masing.
     // Server lain: HP asli dikali CONFIG.HP_MULT.
     const natural = list.reduce((sum, an) => sum + an.stats.hp[1] + an.stats.hp[3], 0);
-    const factor = isSpecialGuild(doc.guildId) ? (natural > 0 ? CONFIG.TOTAL_HP / natural : 1) : CONFIG.HP_MULT;
+    let factor = CONFIG.HP_MULT;
+    if (isSpecialGuild(doc.guildId)) {
+        // Target total: dari doc.totalHp (saat boss dibuat), kalau tidak ada dari jumlah hpMax yang tersimpan.
+        const stored = doc.animals.reduce((sum, a) => sum + (a.hpMax || 0), 0);
+        const target = doc.totalHp || (stored > 1000 ? stored : CONFIG.TOTAL_HP[0]);
+        factor = natural > 0 ? target / natural : 1;
+    }
     list.forEach((animal, i) => {
         const s = animal.stats;
         for (const k of [1, 2, 3]) s.hp[k] *= factor;
@@ -122,7 +128,7 @@ async function spawn(guildId, now = Date.now()) {
     }
     const draft = chosen.map((a) => ({ key: a.key, level, hp: 1, hpMax: 1, weapon: weaponDocFor(a.key) }));
     // HP penuh dihitung dari stat yang sama dengan yang dipakai saat battle
-    const animals = buildAnimals({ _id: 'new', guildId, animals: draft }).map((an, i) => {
+    const animals = buildAnimals({ _id: 'new', guildId, totalHp: randomInt(CONFIG.TOTAL_HP), animals: draft }).map((an, i) => {
         const max = Math.round(an.stats.hp[1] + an.stats.hp[3]);
         return { ...draft[i], hp: max, hpMax: max };
     });
