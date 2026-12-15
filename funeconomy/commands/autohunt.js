@@ -11,6 +11,8 @@ const { bar, toSmallNum, BLANK } = require('../zoo/format');
 const teamUtil = require('../battle/teamUtil');
 const { EMBED_COLOR } = require('../battle/battleDisplay');
 const emojis = require('../customEmoji');
+const captcha = require('../zoo/huntbotCaptcha');
+const { AttachmentBuilder } = require('discord.js');
 
 const BOT = '🤖';
 /** Robot sesuai rarity (naik mengikuti progres upgrade); fallback 🤖. */
@@ -112,9 +114,8 @@ async function display(message, name, icon = BOT) {
     });
 }
 
-/** Hitung dan mulai hunt bot. Return { error } atau ringkasan. Dipisah supaya bisa diuji. */
-async function startHunt(userId, token) {
-    const doc = await HuntBot.get(userId);
+/** Hitung rencana hunt tanpa membayar. Return { error } atau { cash, huntcount, huntmin, gain, exp }. */
+function planHunt(doc, token) {
     const t = HuntBot.readTraits(doc);
     const hours = parseHours(token);
     let cash;
@@ -133,7 +134,14 @@ async function startHunt(userId, token) {
     if (!(huntcount > 0)) return { error: 'amount' };
     const huntmin = Math.ceil((huntcount / t.efficiency.stat) * 60);
     const percent = huntmin / (t.duration.stat * 60);
+    return { cash, huntcount, huntmin, maxCash: maxhunt * t.cost.stat, gain: Math.floor(percent * maxgain), exp: Math.floor(percent * maxexp) };
+}
 
+/** Bayar dan mulai hunt bot. Return { error } atau ringkasan. Dipisah supaya bisa diuji. */
+async function startHunt(userId, token) {
+    const plan = planHunt(await HuntBot.get(userId), token);
+    if (plan.error) return plan;
+    const { cash, huntcount, huntmin } = plan;
     const paid = await Economy.deduct(userId, cash);
     if (!paid) return { error: 'cash' };
     const started = await HuntBot.start(userId, huntcount, huntmin);
@@ -141,7 +149,7 @@ async function startHunt(userId, token) {
         await Economy.add(userId, cash);
         return { error: 'busy' };
     }
-    return { cash, huntcount, huntmin, gain: Math.floor(percent * maxgain), exp: Math.floor(percent * maxexp) };
+    return plan;
 }
 
 module.exports = {
@@ -161,16 +169,38 @@ module.exports = {
         if (progress === 'claimed') return null;
         if (progress) return send(message, progressText(progress, icon));
 
-        const result = await startHunt(userId, args[0].toLowerCase());
-        if (result.error === 'syntax') return err(message, name, 'Wrong syntax!');
-        if (result.error === 'duration') return err(message, name, 'Invalid duration!');
-        if (result.error === 'amount') return err(message, name, `Invalid ${cfg.CASH_NAME} amount!`);
+        const token = args[0].toLowerCase();
+        const plan = planHunt(await HuntBot.get(userId), token);
+        const planError = (e) => {
+            if (e === 'syntax') return err(message, name, 'Wrong syntax!');
+            if (e === 'duration') return err(message, name, 'Invalid duration!');
+            return err(message, name, `Invalid ${cfg.CASH_NAME} amount!`);
+        };
+        if (plan.error) return planError(plan.error);
+
+        // Password ala OwO: tanpa password -> kirim gambar password; salah -> kasih tahu format command.
+        if (!args[1]) {
+            const { password } = captcha.issue(userId);
+            return message.channel.send({
+                content: `**${icon} |** **${name}**, Here is your password!\n${BLANK} **|** Use the command \`${cfg.PREFIX}autohunt {amount} {password}\``,
+                files: [new AttachmentBuilder(captcha.render(password), { name: 'password.png' })],
+                allowedMentions: { parse: [] }
+            });
+        }
+        if (!captcha.verify(userId, args[1])) {
+            return send(message, `**🚫 | ${name}**, Wrong password! The command is \`${cfg.PREFIX}autohunt ${plan.maxCash} {password}\`!\n`
+                + `${BLANK} **|** Password will reset in ${captcha.minutesLeft(userId)} minutes`);
+        }
+
+        const result = await startHunt(userId, token);
+        if (result.error === 'syntax' || result.error === 'duration' || result.error === 'amount') return planError(result.error);
         if (result.error === 'cash') return err(message, name, `You don't have enough ${cfg.CASH_NAME}!`);
         if (result.error) return err(message, name, 'HuntBot is already hunting!');
+        captcha.clear(userId);
         return send(message, `**${icon} |** \`BEEP BOOP. \`**\`${name}\`**\`, YOU SPENT ${fmt(result.cash)} ${cfg.CASH_NAME}\`\n`
             + `${BLANK} **|** \`I WILL BE BACK IN ${timeText(result.huntmin)} WITH ${result.huntcount} ANIMALS,\`\n`
             + `${BLANK} **|** \`${result.gain} ESSENCE, AND ${result.exp} EXPERIENCE\``);
     },
-    _internals: { parseHours, startHunt, claimAndAnnounce }
+    _internals: { parseHours, planHunt, startHunt, claimAndAnnounce }
 };
                   
