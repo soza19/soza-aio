@@ -186,4 +186,91 @@ async function renderBossAnimal(a) {
     return canvas.toBuffer('image/png');
 }
 
-module.exports = { renderBossCards, renderBossAnimal };
+/* Bintang emas digambar langsung (tepat di tengah lingkaran, tanpa unduhan emoji). */
+function drawStar(ctx, cx, cy) {
+    const outer = 12, inner = 5;
+    ctx.save();
+    ctx.beginPath();
+    for (let k = 0; k < 10; k++) {
+        const angle = -Math.PI / 2 + (k * Math.PI) / 5;
+        const radius = k % 2 === 0 ? outer : inner;
+        const px = cx + Math.cos(angle) * radius;
+        const py = cy + 1 + Math.sin(angle) * radius; // +1: titik berat bintang sedikit di bawah pusat
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#ffcc4d';
+    ctx.fill();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = '#ffcc4d';
+    ctx.stroke();
+    ctx.restore();
+}
+
+/* Gambar baris reward (4 kotak: ikon bulat, angka tebal, label kecil) seperti OwO. Return Buffer PNG. */
+const rewardCache = new Map();
+async function renderBossRewards(r) {
+    const items = [
+        { icon: emojis.shard(), file: 'shard.png', value: fmt(r.shards), label: 'Weapon Shards' },
+        { icon: emojis.crate(), file: 'cr1.png', value: fmt(r.crates), label: 'Weapon Crate' },
+        { icon: emojis.bossCrate(), file: 'boss_crate.png', value: fmt(r.bossCrates), label: 'Boss Weapon Crate' },
+        { star: true, value: fmt(r.xp), label: 'Experience' }
+    ];
+    const key = items.map((i) => `${i.value}`).join('|');
+    if (rewardCache.has(key)) return rewardCache.get(key);
+
+    ensureFont();
+    const { createCanvas } = canvasLib();
+    const W = 620, H = 60, GAPX = 8, PILL_H = 54, PILL_Y = 3;
+    const pillW = (W - GAPX * (items.length - 1)) / items.length;
+    // Ikon dibaca dari file lokal (assets/emoji) supaya selalu benar; emoji hanya cadangan.
+    const images = await Promise.all(items.map(async (i) => {
+        if (i.file) {
+            try { return await canvasLib().loadImage(path.join(__dirname, '..', '..', 'assets', 'emoji', i.file)); } catch { /* pakai emoji */ }
+        }
+        return i.star ? null : loadEmoji(i.icon);
+    }));
+    const canvas = createCanvas(W * SCALE, H * SCALE);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(SCALE, SCALE);
+
+    items.forEach((item, i) => {
+        const x = i * (pillW + GAPX);
+        const grad = ctx.createLinearGradient(0, PILL_Y, 0, PILL_Y + PILL_H);
+        grad.addColorStop(0, '#41444b');
+        grad.addColorStop(1, '#2f3237');
+        ctx.fillStyle = grad;
+        roundRect(ctx, x, PILL_Y, pillW, PILL_H, 12);
+        ctx.fill();
+
+        const cx = x + 29, cy = PILL_Y + PILL_H / 2;
+        ctx.fillStyle = '#3a3d44';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+        ctx.fill();
+        if (item.star) drawStar(ctx, cx, cy);
+        else drawEmoji(ctx, item.icon, images[i], cx - 12, cy - 12, 24);
+
+        const tx = x + 56;
+        const room = pillW - 56 - 8;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#ffffff';
+        let size = 18;
+        ctx.font = font(size, 'bold');
+        while (ctx.measureText(item.value).width > room && size > 10) ctx.font = font(--size, 'bold');
+        ctx.fillText(item.value, tx, PILL_Y + 25);
+        ctx.fillStyle = '#b5bac1';
+        size = 12;
+        ctx.font = font(size, 'bold');
+        while (ctx.measureText(item.label).width > room && size > 8) ctx.font = font(--size, 'bold');
+        ctx.fillText(item.label, tx, PILL_Y + 42);
+    });
+
+    const png = canvas.toBuffer('image/png');
+    if (rewardCache.size >= 50) rewardCache.clear();
+    rewardCache.set(key, png);
+    return png;
+}
+
+module.exports = { renderBossCards, renderBossAnimal, renderBossRewards };

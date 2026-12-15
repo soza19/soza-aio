@@ -17,14 +17,18 @@ const BattleEvent = require('../battle/battleEvent');
 const CONFIG = {
     BOSS_ANIMALS: 3,
     STAY_MS: 60 * 60 * 1000, // boss kabur setelah 1 jam
-    HP_MULT: 6, // pengali HP boss dari stat hewan biasa
+    TOTAL_HP: 20000, // total HP ketiga boss digabung (dibagi sesuai perbandingan HP asli tiap hewan)
     BASE_LEVEL: 10, // level boss pertama; naik 1 tiap boss dikalahkan (maks MAX_LEVEL)
     MAX_LEVEL: 60,
     TICKETS_PER_DAY: 3,
     SPAWN_CHANCE: 0.1, // peluang boss muncul tiap battle (jika server belum punya boss aktif)
     AUTO_COOLDOWN_MS: 60 * 60 * 1000, // jeda pesan boss otomatis (penawaran fight): 1 jam
     DEFEAT_COOLDOWN_MS: 5 * 60 * 1000, // jeda boss baru setelah boss dikalahkan: 5 menit
-    SPAWN_RANKS: ['common', 'uncommon', 'rare', 'epic']
+    SPAWN_RANKS: ['common', 'uncommon', 'rare', 'epic'],
+    // Hadiah tiap boss diacak saat boss muncul (batas bawah dan atas ikut terhitung)
+    REWARD_SHARDS: [100, 300],
+    REWARD_CRATES: [3, 5],
+    REWARD_BOSS_CRATES: [3, 5]
 };
 
 /* ---- Tiket ---- */
@@ -63,7 +67,7 @@ function weaponDocFor(key) {
 
 /* Hewan battle dari dokumen boss (HP sekarang dari database). */
 function buildAnimals(doc) {
-    return doc.animals.map((a, i) => {
+    const list = doc.animals.map((a, i) => {
         const data = ANIMALS[a.key];
         const animal = {
             pid: `boss:${doc._id}:${i}`, key: a.key, animal: data, nickname: data.name, pos: i + 1,
@@ -72,15 +76,29 @@ function buildAnimals(doc) {
         if (a.weapon) animal.weapon = weaponDb.parseWeapon(a.weapon);
         animalUtil.stats(animal);
         const s = animal.stats;
-        animal.baseHp = Math.round(s.hp[1] + s.hp[3]); // HP asli hewan untuk tampilan stat; bar HP boss memakai nilai yang sudah dikali
-        for (const k of [1, 2, 3]) s.hp[k] *= CONFIG.HP_MULT;
-        s.hp[0] = Math.max(0, Math.min(a.hp, s.hp[1] + s.hp[3]));
+        animal.baseHp = Math.round(s.hp[1] + s.hp[3]); // HP asli hewan untuk tampilan stat; bar HP boss memakai nilai yang sudah diskalakan
         return animal;
     });
+    // Total HP ketiga boss = CONFIG.TOTAL_HP, dibagi sesuai perbandingan HP asli masing-masing.
+    const natural = list.reduce((sum, an) => sum + an.stats.hp[1] + an.stats.hp[3], 0);
+    const factor = natural > 0 ? CONFIG.TOTAL_HP / natural : 1;
+    list.forEach((animal, i) => {
+        const s = animal.stats;
+        for (const k of [1, 2, 3]) s.hp[k] *= factor;
+        s.hp[0] = Math.max(0, Math.min(doc.animals[i].hp, s.hp[1] + s.hp[3]));
+    });
+    return list;
 }
 
-function rewardsFor(level) {
-    return { shards: 30 + level * 3, crates: 1, bossCrates: 1, xp: level * 900 };
+const randomInt = ([min, max], random = Math.random) => min + Math.floor(random() * (max - min + 1));
+
+function rewardsFor(level, random = Math.random) {
+    return {
+        shards: randomInt(CONFIG.REWARD_SHARDS, random),
+        crates: randomInt(CONFIG.REWARD_CRATES, random),
+        bossCrates: randomInt(CONFIG.REWARD_BOSS_CRATES, random),
+        xp: level * 900
+    };
 }
 
 async function spawn(guildId, now = Date.now()) {

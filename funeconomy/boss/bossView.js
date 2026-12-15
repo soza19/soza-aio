@@ -9,7 +9,7 @@ const teamUtil = require('../battle/teamUtil');
 const bossService = require('./bossService');
 const questDb = require('../quests/questDb');
 const questTrack = require('../quests/questTrack');
-const { renderBossCards, renderBossAnimal } = require('./bossCard');
+const { renderBossCards, renderBossAnimal, renderBossRewards } = require('./bossCard');
 const WeaponInterface = require('../battle/WeaponInterface');
 
 const path = require('path');
@@ -59,18 +59,27 @@ async function render(doc, { inactive = false, gone = false } = {}) {
     const top = bossService.topDamage(doc, 10);
     const width = Math.max(6, ...top.map((e) => fmt(e.damage).length));
     const head = ['Rank', 'Damage', 'Username'].map((h) => `__**\`${h}\`**__`).join(' ');
+    // Belum ada yang bertarung: tanpa baris Rank/Damage/Username, hanya tulisan kecil.
     const board = top.length
         ? `${head}\n${top.map((e, i) => `**\`${String(i + 1).padEnd(4)}\`** \`${fmt(e.damage).padStart(width)}\` <@${e.userId}>`).join('\n')}`
-        : `${head}\nNo damage dealt yet...`;
+        : '-# No damage dealt yet...';
     const r = doc.rewards;
-    const rewards = [
-        `${emojis.shard()} **${fmt(r.shards)}** Weapon Shards`,
-        `${emojis.crate()} **${r.crates}** Weapon Crate`,
-        `${emojis.bossCrate()} **${r.bossCrates}** Boss Weapon Crate`,
-        `⭐ **${fmt(r.xp)}** Experience`
-    ].join('  •  ');
+    // Reward berupa gambar (4 kotak ala OwO); kalau gagal digambar, pakai teks.
+    let rewardPicture;
+    try {
+        files.push({ attachment: await renderBossRewards(r), name: 'rewards.png' });
+        rewardPicture = { type: 12, items: [{ media: { url: 'attachment://rewards.png' } }] };
+    } catch (error) {
+        console.error('[BOSS] Could not render rewards image:', error.message);
+        rewardPicture = text([
+            `${emojis.shard()} **${fmt(r.shards)}** Weapon Shards`,
+            `${emojis.crate()} **${r.crates}** Weapon Crate`,
+            `${emojis.bossCrate()} **${r.bossCrates}** Boss Weapon Crate`,
+            `⭐ **${fmt(r.xp)}** Experience`
+        ].join('  •  '));
+    }
     const endUnix = Math.floor(doc.endsAt.getTime() / 1000);
-    const footer = `${emojis.bossTime()} ${active ? `runs away <t:${endUnix}:R>` : (won ? `defeated <t:${Math.floor(new Date(doc.updatedAt || Date.now()).getTime() / 1000)}:R>` : `expired <t:${endUnix}:R>`)}   ${emojis.bossFighters()} **${doc.fighters.length}** fighters   ${emojis.bossDefeated()} **${defeated}** defeated`;
+    const footer = `-# ${emojis.bossTime()} ${active ? `runs away <t:${endUnix}:R>` : (won ? `defeated <t:${Math.floor(new Date(doc.updatedAt || Date.now()).getTime() / 1000)}:R>` : `expired <t:${endUnix}:R>`)}   ${emojis.bossFighters()} **${doc.fighters.length}** fighters   ${emojis.bossDefeated()} **${defeated}** defeated`;
 
     // Boss kabur / sudah tidak tersedia / lewat 10 menit: warna abu-abu dan SEMUA tombol mati
     const off = inactive || gone || (!active && !won);
@@ -91,7 +100,8 @@ async function render(doc, { inactive = false, gone = false } = {}) {
                 accessory: btn({ style: 2, custom_id: `${BUTTON_PREFIX}:stats:${doc._id}`, emoji: emojis.button(emojis.bossStats()), disabled: off })
             },
             sep(),
-            text(`### Rewards\n${rewards}`),
+            text('### Rewards'),
+            rewardPicture,
             sep(),
             {
                 type: 9,
