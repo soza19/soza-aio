@@ -17,6 +17,8 @@ const BattleEvent = require('../battle/battleEvent');
 const CONFIG = {
     BOSS_ANIMALS: 3,
     STAY_MS: 60 * 60 * 1000, // boss kabur setelah 1 jam
+    HP_MULT: 6, // pengali HP boss dari stat hewan biasa (semua server)
+    // Khusus server dengan ID di variabel DISCORD_GUILD_ID (lihat isSpecialGuild)
     TOTAL_HP: 20000, // total HP ketiga boss digabung (dibagi sesuai perbandingan HP asli tiap hewan)
     BASE_LEVEL: 10, // level boss pertama; naik 1 tiap boss dikalahkan (maks MAX_LEVEL)
     MAX_LEVEL: 60,
@@ -25,11 +27,17 @@ const CONFIG = {
     AUTO_COOLDOWN_MS: 60 * 60 * 1000, // jeda pesan boss otomatis (penawaran fight): 1 jam
     DEFEAT_COOLDOWN_MS: 5 * 60 * 1000, // jeda boss baru setelah boss dikalahkan: 5 menit
     SPAWN_RANKS: ['common', 'uncommon', 'rare', 'epic'],
-    // Hadiah tiap boss diacak saat boss muncul (batas bawah dan atas ikut terhitung)
+    // Hadiah khusus server itu diacak saat boss muncul (batas bawah dan atas ikut terhitung)
     REWARD_SHARDS: [100, 300],
     REWARD_CRATES: [3, 5],
     REWARD_BOSS_CRATES: [3, 5]
 };
+
+/* Server khusus: ID-nya sama dengan variabel DISCORD_GUILD_ID (atau GUILD_ID, sama seperti pendaftaran command). */
+function isSpecialGuild(guildId) {
+    const target = String(process.env.DISCORD_GUILD_ID || process.env.GUILD_ID || '').trim();
+    return !!target && String(guildId) === target;
+}
 
 /* ---- Tiket ---- */
 async function ticketsLeft(userId, now = Date.now()) {
@@ -79,9 +87,10 @@ function buildAnimals(doc) {
         animal.baseHp = Math.round(s.hp[1] + s.hp[3]); // HP asli hewan untuk tampilan stat; bar HP boss memakai nilai yang sudah diskalakan
         return animal;
     });
-    // Total HP ketiga boss = CONFIG.TOTAL_HP, dibagi sesuai perbandingan HP asli masing-masing.
+    // Server khusus: total HP ketiga boss = CONFIG.TOTAL_HP, dibagi sesuai perbandingan HP asli masing-masing.
+    // Server lain: HP asli dikali CONFIG.HP_MULT.
     const natural = list.reduce((sum, an) => sum + an.stats.hp[1] + an.stats.hp[3], 0);
-    const factor = natural > 0 ? CONFIG.TOTAL_HP / natural : 1;
+    const factor = isSpecialGuild(doc.guildId) ? (natural > 0 ? CONFIG.TOTAL_HP / natural : 1) : CONFIG.HP_MULT;
     list.forEach((animal, i) => {
         const s = animal.stats;
         for (const k of [1, 2, 3]) s.hp[k] *= factor;
@@ -92,7 +101,8 @@ function buildAnimals(doc) {
 
 const randomInt = ([min, max], random = Math.random) => min + Math.floor(random() * (max - min + 1));
 
-function rewardsFor(level, random = Math.random) {
+function rewardsFor(level, guildId, random = Math.random) {
+    if (!isSpecialGuild(guildId)) return { shards: 30 + level * 3, crates: 1, bossCrates: 1, xp: level * 900 };
     return {
         shards: randomInt(CONFIG.REWARD_SHARDS, random),
         crates: randomInt(CONFIG.REWARD_CRATES, random),
@@ -112,13 +122,13 @@ async function spawn(guildId, now = Date.now()) {
     }
     const draft = chosen.map((a) => ({ key: a.key, level, hp: 1, hpMax: 1, weapon: weaponDocFor(a.key) }));
     // HP penuh dihitung dari stat yang sama dengan yang dipakai saat battle
-    const animals = buildAnimals({ _id: 'new', animals: draft }).map((an, i) => {
+    const animals = buildAnimals({ _id: 'new', guildId, animals: draft }).map((an, i) => {
         const max = Math.round(an.stats.hp[1] + an.stats.hp[3]);
         return { ...draft[i], hp: max, hpMax: max };
     });
     const total = await GuildBoss.countDocuments({ guildId });
     return GuildBoss.create({
-        guildId, no: total + 1, level, animals, endsAt: new Date(now + CONFIG.STAY_MS), rewards: rewardsFor(level)
+        guildId, no: total + 1, level, animals, endsAt: new Date(now + CONFIG.STAY_MS), rewards: rewardsFor(level, guildId)
     });
 }
 
