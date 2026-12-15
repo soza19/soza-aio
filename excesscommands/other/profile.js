@@ -91,6 +91,8 @@ async function setBackgroundCommand(message, args, client) {
         return showProfile(message, message.author, client);
     } catch (error) {
         console.error('Music profile background error:', error.message);
+        if (error.code === 'NO_FFMPEG') return reply(message, 'GIF backgrounds are not available right now (the server has no ffmpeg). Please use a normal image for now.');
+        if (/too big/i.test(error.message)) return reply(message, 'That GIF is too big or too detailed. Please try a shorter or smaller GIF.');
         return reply(message, 'I could not use that image. Please try another one.');
     }
 }
