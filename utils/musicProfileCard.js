@@ -1,5 +1,7 @@
 // Kartu gambar untuk s!profile: avatar, nama, total waktu dengar, Top Servers / Top Friends / Top Tracks.
 // drawCard hanya memakai API canvas 2D biasa (tanpa require), jadi bisa diuji di browser.
+const { isGif, prepareGifBackground, composeGif } = require('./musicProfileGif');
+
 const W = 900;
 const H = 600;
 
@@ -109,9 +111,15 @@ function drawCard(ctx, data, formatDuration) {
     const bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, theme.from);
     bg.addColorStop(1, theme.to);
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-    if (data.backgroundImage) {
+    if (data.overlayOnly) {
+        // background GIF ditaruh ffmpeg di bawah gambar ini: hanya gelapkan sedikit supaya tulisan terbaca
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.fillRect(0, 0, W, H);
+    } else {
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+    }
+    if (data.backgroundImage && !data.overlayOnly) {
         // gambar sendiri: isi penuh (sudah berukuran W x H), digelapkan supaya tulisan tetap terbaca
         ctx.drawImage(data.backgroundImage, 0, 0, W, H);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
@@ -206,10 +214,43 @@ async function renderMusicProfile(data, formatDuration) {
         }
         fontsReady = true;
     }
+    const gifBackground = isGif(data.backgroundBuffer) ? data.backgroundBuffer : null;
     const [backgroundImage, avatar] = await Promise.all([
-        data.backgroundBuffer ? loadImage(data.backgroundBuffer).catch(() => null) : null,
+        data.backgroundBuffer && !gifBackground ? loadImage(data.backgroundBuffer).catch(() => null) : null,
         data.avatarPromise ?? loadAvatar(data.avatarUrl)
     ]);
+
+    if (gifBackground) {
+        // Background GIF: gambar kartu depan (transparan) lalu ffmpeg menempelkannya di atas setiap frame GIF.
+        try {
+            const front = createCanvas(W, H);
+            drawCard(front.getContext('2d'), { ...data, avatar, backgroundImage: null, overlayOnly: true }, formatDuration);
+            const maskCanvas = createCanvas(W, H);
+            const mctx = maskCanvas.getContext('2d');
+            mctx.fillStyle = '#000000';
+            mctx.fillRect(0, 0, W, H);
+            mctx.fillStyle = '#ffffff';
+            roundRect(mctx, 0, 0, W, H, 32);
+            mctx.fill();
+            return await composeGif({
+                background: gifBackground,
+                foreground: front.toBuffer('image/png'),
+                mask: maskCanvas.toBuffer('image/png')
+            });
+        } catch (error) {
+            console.error('[MUSIC PROFILE] GIF compose failed, using still image:', error.message);
+            // cadangan: frame pertama GIF sebagai gambar diam
+            // ukuran di header GIF dicek dulu: data rusak bisa membuat library gambar berhenti total
+            const gifW = gifBackground.readUInt16LE(6);
+            const gifH = gifBackground.readUInt16LE(8);
+            const still = gifBackground.length > 10 && gifW > 0 && gifH > 0 && gifW <= 2000 && gifH <= 2000
+                ? await loadImage(gifBackground).catch(() => null)
+                : null;
+            const fallback = createCanvas(W, H);
+            drawCard(fallback.getContext('2d'), { ...data, avatar, backgroundImage: still }, formatDuration);
+            return fallback.toBuffer('image/png');
+        }
+    }
     const canvas = createCanvas(W, H);
     drawCard(canvas.getContext('2d'), { ...data, avatar, backgroundImage }, formatDuration);
     // encode() jalan di thread lain, jadi bot tidak tersendat
@@ -218,6 +259,7 @@ async function renderMusicProfile(data, formatDuration) {
 
 /** Gambar yang dikirim user -> JPEG W x H (potong tengah, isi penuh), maksimal ~350 KB supaya aman disimpan di database. */
 async function prepareBackground(buffer) {
+    if (isGif(buffer)) return prepareGifBackground(buffer); // GIF tetap animasi (ffmpeg)
     const { createCanvas, loadImage } = require('@napi-rs/canvas');
     const image = await loadImage(buffer);
     const scale = Math.max(W / image.width, H / image.height);
