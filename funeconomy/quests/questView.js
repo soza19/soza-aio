@@ -179,7 +179,7 @@ async function handleButton(interaction) {
             const why = result.error === 'used' ? 'You already rerolled today!' : 'There is no quest that can be rerolled!';
             return warn(`${cfg.EMOJI.ERROR} | ${why}`);
         }
-        notice = '🔁 Your quests were rerolled!';
+        notice = `${emojis.get('reroll')} Your quests were rerolled!`;
     } else if (action === 'lock') {
         const state = await db.getState(ownerId);
         const quest = state.quests.find((q) => String(q.qid) === String(arg));
