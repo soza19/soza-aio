@@ -122,9 +122,7 @@ async function display(message, name, icon = BOT) {
         color: EMBED_COLOR,
         author: { name: `${name}'s HuntBot`, icon_url: message.author.displayAvatarURL?.() },
         thumbnail: { url: botImage(icon) },
-        // Seperti OwO: baris BEEP BOOP adalah judul embed (jaraknya ke deskripsi otomatis dari Discord).
-        title: intro[0],
-        description: intro.slice(1).join('\n'),
+        description: intro.join('\n'),
         fields,
         footer: { text: `${rank ? `Rank #${fmt(rank)} • ` : ''}@${message.author.username}` }
     });
