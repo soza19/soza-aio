@@ -167,7 +167,7 @@ async function handleWeaponSell(interaction, parts) {
 	const cash = require('../config').CASH_EMOJI;
 	const rankEmoji = removed.weapons[0].rank.emoji;
 	// Seperti OwO: setelah dijual, pesan konfirmasi diganti jadi teks biasa (tanpa embed, tombol, dan gambar).
-	const head = `**🔪 | ${userName(interaction.guild, interaction.user)}** sold **${removed.deleted}** ${rankEmoji} ${removed.rank} weapons for **${price.toLocaleString('en-US')}** ${cash}!\n**|** Sold: `;
+	const head = `**🔪 | ${userName(interaction.guild, interaction.user)}** sold **${removed.deleted}** ${rankEmoji} **${removed.rank}** weapons for **${price.toLocaleString('en-US')}** ${cash} Cash!\n**| Sold:** `;
 	return interaction.update({
 		content: head + fitIcons(removed.weapons, head),
 		embeds: [], components: [], attachments: [], allowedMentions: { parse: [] }
