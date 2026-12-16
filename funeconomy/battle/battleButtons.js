@@ -35,8 +35,17 @@ function grayOut(interaction) {
 	return interaction.update({ embeds, components });
 }
 
-// Seperti OwO: setelah jual/bongkar, paling banyak 56 ikon senjata ditampilkan, sisanya diganti "...".
-const SHOWN_WEAPONS = 56;
+/* Seperti OwO: ikon senjata ditampilkan sebanyak yang muat di satu pesan (batas 2000 karakter Discord), sisanya diganti "...". */
+function fitIcons(weapons, head, tail = '') {
+	let icons = '';
+	let shown = 0;
+	for (const weapon of weapons) {
+		if (head.length + icons.length + String(weapon.emoji).length + tail.length + 3 > 1990) break;
+		icons += weapon.emoji;
+		shown++;
+	}
+	return icons + (shown < weapons.length ? '...' : '');
+}
 
 const parseRank = (text) => (text === 'x' || text === undefined ? undefined : parseInt(text, 10));
 const parseWid = (text) => parseInt(text, 10) || undefined;
@@ -158,10 +167,9 @@ async function handleWeaponSell(interaction, parts) {
 	const cash = require('../config').CASH_EMOJI;
 	const rankEmoji = removed.weapons[0].rank.emoji;
 	// Seperti OwO: setelah dijual, pesan konfirmasi diganti jadi teks biasa (tanpa embed, tombol, dan gambar).
-	const icons = removed.weapons.slice(0, SHOWN_WEAPONS).map((w) => w.emoji).join('');
-	const more = removed.weapons.length > SHOWN_WEAPONS ? '...' : '';
+	const head = `**🔪 | ${userName(interaction.guild, interaction.user)}** sold **${removed.deleted}** ${rankEmoji} ${removed.rank} weapons for **${price.toLocaleString('en-US')}** ${cash}!\n**|** Sold: `;
 	return interaction.update({
-		content: `**🔪 | ${userName(interaction.guild, interaction.user)}** sold **${removed.deleted}** ${rankEmoji} ${removed.rank} weapons for **${price.toLocaleString('en-US')}** ${cash}!\n**|** Sold: ${icons}${more}`,
+		content: head + fitIcons(removed.weapons, head),
 		embeds: [], components: [], attachments: [], allowedMentions: { parse: [] }
 	});
 }
@@ -181,10 +189,9 @@ async function handleWeaponDismantle(interaction, parts) {
 	await crateDb.addShards(ownerId, price);
 	const rankEmoji = removed.weapons[0].rank.emoji;
 	// Seperti OwO: pesan konfirmasi diganti teks biasa; kalau senjatanya kebanyakan, daftar ikon dipotong dengan "..."
-	const icons = removed.weapons.slice(0, SHOWN_WEAPONS).map((w) => w.emoji).join('');
-	const more = removed.weapons.length > SHOWN_WEAPONS ? '...' : '';
+	const head = `**🔨 | ${userName(interaction.guild, interaction.user)}**, You dismantled **${removed.deleted}** ${rankEmoji} **${removed.rank}** weapons for **${price.toLocaleString('en-US')}** ${emojis.shard()} Weapon Shards!\n${require('../zoo/format').BLANK} **| Dismantled:** `;
 	return interaction.update({
-		content: `**🔨 | ${userName(interaction.guild, interaction.user)}**, You dismantled **${removed.deleted}** ${rankEmoji} **${removed.rank}** weapons for **${price.toLocaleString('en-US')}** ${emojis.shard()} Weapon Shards!\n${require('../zoo/format').BLANK} **| Dismantled:** ${icons}${more}`,
+		content: head + fitIcons(removed.weapons, head),
 		embeds: [], components: [], attachments: [], allowedMentions: { parse: [] }
 	});
 }
