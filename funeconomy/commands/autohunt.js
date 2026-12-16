@@ -65,9 +65,19 @@ function progressText(progress, icon = BOT) {
         + `${BLANK} **|** \`${pct.percent}% DONE | ${progress.count} ANIMALS CAPTURED\`\n${BLANK} **|** ${pct.bar}`;
 }
 
-function traitLine(label, t) {
+/* Seperti OwO: tiap trait adalah field embed (judul field otomatis tebal dan emojinya tampil besar). */
+function traitField(label, t) {
     const lv = t.max ? `\`Lvl ${t.lvl} [MAX]\`` : `\`Lvl ${t.lvl} [${t.currentxp}/${t.maxxp}]\``;
-    return `**${label} - \`${t.stat}${t.prefix}\`**\n${lv}\n${bar(t.max ? 1 : t.currentxp, t.max ? 1 : t.maxxp).bar}`;
+    return { name: `${label} - \`${t.stat}${t.prefix}\``, value: `${lv}\n${bar(t.max ? 1 : t.currentxp, t.max ? 1 : t.maxxp).bar}`, inline: false };
+}
+
+function progressField(progress, icon = BOT) {
+    const pct = bar(progress.timer, progress.huntmin, 25);
+    return {
+        name: `${icon} HUNTBOT is currently hunting!`,
+        value: `\`BEEP BOOP. I AM STILL HUNTING. I WILL BE BACK IN ${timeText(progress.left)}\`\n\`${pct.percent}% DONE | ${progress.count} ANIMALS CAPTURED\`\n${pct.bar}`,
+        inline: false
+    };
 }
 
 /** Peringkat global huntbot (sama dengan leaderboard); null kalau gagal / belum punya. */
@@ -85,29 +95,35 @@ async function display(message, name, icon = BOT) {
     const [doc, rank] = await Promise.all([HuntBot.get(message.author.id), huntbotRank(message.author.id)]);
     const t = HuntBot.readTraits(doc);
     const maxhunt = Math.floor(t.duration.stat * t.efficiency.stat);
-    const body = [
-        '**`BEEP. BOOP. I AM HUNTBOT. I WILL HUNT FOR YOU MASTER.`**',
+    const intro = [
+        '`BEEP. BOOP. I AM HUNTBOT. I WILL HUNT FOR YOU MASTER.`',
         `Use \`${cfg.PREFIX}autohunt {cash}\` to get started (or a duration like \`${cfg.PREFIX}autohunt 10h\`).`,
         `Use \`${cfg.PREFIX}upgrade {trait} {count}\` to upgrade the traits below.`,
-        `To obtain more essence, use \`${cfg.PREFIX}sacrifice {animal} {count}\`.`,
-        traitLine('⏱ Efficiency', t.efficiency),
-        traitLine('⏳ Duration', t.duration),
-        traitLine(`${cfg.CASH_EMOJI} Cost`, t.cost),
-        traitLine('🔧 Gain', t.gain),
-        traitLine('⚔ Experience', t.exp),
-        traitLine('📡 Radar', t.radar),
-        `**${essenceIcon()} Animal Essence - \`${fmt(doc?.essence || 0)}\`**`,
-        `\`Current Max Autohunt: ${fmt(maxhunt)} animals, ${fmt(Math.floor(t.gain.stat * t.duration.stat))} essence, and ${fmt(Math.floor(t.exp.stat * t.duration.stat))} xp for ${fmt(maxhunt * t.cost.stat)} cash\``
+        `To obtain more essence, use \`${cfg.PREFIX}sacrifice {animal} {count}\`.`
     ];
-    if (progress) body.push(`${icon} **HUNTBOT is currently hunting!**`, progressText(progress, icon));
+    const fields = [
+        traitField('⏱ Efficiency', t.efficiency),
+        traitField('⏳ Duration', t.duration),
+        traitField(`${cfg.CASH_EMOJI} Cost`, t.cost),
+        traitField('🔧 Gain', t.gain),
+        traitField('⚔ Experience', t.exp),
+        traitField('📡 Radar', t.radar),
+        {
+            name: `${essenceIcon()} Animal Essence - \`${fmt(doc?.essence || 0)}\``,
+            value: `\`Current Max Autohunt: ${fmt(maxhunt)} animals, ${fmt(Math.floor(t.gain.stat * t.duration.stat))} essence, and ${fmt(Math.floor(t.exp.stat * t.duration.stat))} xp for ${fmt(maxhunt * t.cost.stat)} cash\``,
+            inline: false
+        }
+    ];
+    if (progress) fields.push(progressField(progress, icon));
 
     // Tampilan embed seperti OwO; kalau bot tidak boleh kirim embed, pakai teks biasa.
-    if (!canEmbed(message)) return send(message, [`**${icon} ${name}'s HuntBot**`, ...body].join('\n'));
+    if (!canEmbed(message)) return send(message, [`**${icon} ${name}'s HuntBot**`, ...intro, ...fields.map((f) => `**${f.name}**\n${f.value}`)].join('\n'));
     return sendEmbed(message, {
         color: EMBED_COLOR,
         author: { name: `${name}'s HuntBot`, icon_url: message.author.displayAvatarURL?.() },
         thumbnail: { url: botImage(icon) },
-        description: body.join('\n').slice(0, 4096),
+        description: intro.join('\n'),
+        fields,
         footer: { text: `${rank ? `Rank #${fmt(rank)} • ` : ''}@${message.author.username}` }
     });
 }

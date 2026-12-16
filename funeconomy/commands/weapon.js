@@ -150,8 +150,8 @@ async function reroll(message, args) {
         ...weaponView.rerollMessage(message.author.id, userName(message.guild, message.author), result.weapon, result.next, { shards: result.shards }),
         allowedMentions: { parse: [] }
     }));
-    // Perbandingan stat ala Neon: pesan baru yang membalas embed reroll.
-    await weaponView.sendRerollStat(sent, weaponView.rerollStatMessage(result.weapon, result.next, { type })).catch(() => {});
+    // Perbandingan stat ala Neon (hanya reroll stat, bukan passive): pesan baru yang membalas embed reroll.
+    if (type === 's') await weaponView.sendRerollStat(sent, weaponView.rerollStatMessage(result.weapon, result.next, { type })).catch(() => {});
     return sent;
 }
 
