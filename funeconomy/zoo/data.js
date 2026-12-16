@@ -15,7 +15,7 @@ const RANKS = {
     legendary: { order: 8,  emoji: '🟠', alias: ['l', 'legend'],    rarity: 0.3,     price: 15000,   points: 10000,  essence: 10000,  xp: 2000 },
     bot:       { order: 9, emoji: '🤖', alias: ['b'],              rarity: 0,       price: 50000,   points: 30000,  essence: 10000,  xp: 100000, conditional: true },
     fabled:    { order: 10, emoji: '🟡', alias: ['f'],              rarity: 0.001,   price: 250000,  points: 100000, essence: 100000, xp: 100000 },
-    special:   { order: 5, emoji: '🌈', alias: ['sp'],             rarity: 0.01,    price: 100000,  points: 200000, essence: 200000, xp: 150000 },
+    special:   { order: 5, emoji: '🌈', alias: ['s'],              rarity: 0.01,    price: 100000,  points: 200000, essence: 200000, xp: 150000 },
     hidden:    { order: 11, emoji: '⚫', alias: ['h'],              rarity: 0.0001,  price: 1000000, points: 500000, essence: 500000, xp: 300000 }
 };
 // Jendela event (zona WIB, UTC+7). Ubah tanggal di sini untuk memperpanjang/memperpendek event.
