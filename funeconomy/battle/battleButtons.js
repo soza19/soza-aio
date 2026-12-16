@@ -146,7 +146,8 @@ async function handleReroll(interaction, parts) {
 		}
 		if (result.error) return interaction.update(weaponView.rerollGone());
 		await interaction.update(weaponView.rerollMessage(ownerId, name, result.weapon, result.next, { shards: result.shards }));
-		// Perbandingan stat ala Neon: pesan baru yang membalas embed reroll.
+		// Perbandingan stat ala Neon (hanya reroll stat, bukan passive): pesan baru yang membalas embed reroll.
+		if (type !== 's') return;
 		return weaponView.sendRerollStat(interaction.message, weaponView.rerollStatMessage(result.weapon, result.next, { type })).catch(() => {});
 	}
 }
