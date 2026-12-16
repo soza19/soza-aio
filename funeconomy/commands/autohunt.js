@@ -101,9 +101,7 @@ async function display(message, name, icon = BOT) {
         `Use \`${cfg.PREFIX}upgrade {trait} {count}\` to upgrade the traits below.`,
         `To obtain more essence, use \`${cfg.PREFIX}sacrifice {animal} {count}\`.`
     ];
-    // Seperti OwO: baris petunjuk adalah field tanpa judul (judul "\u200b" tidak makan tempat), jadi ada celah kecil di atas dan bawahnya.
     const fields = [
-        { name: '\u200b', value: intro.slice(1).join('\n'), inline: false },
         traitField('⏱ Efficiency', t.efficiency),
         traitField('⏳ Duration', t.duration),
         traitField(`${cfg.CASH_EMOJI} Cost`, t.cost),
@@ -119,12 +117,13 @@ async function display(message, name, icon = BOT) {
     if (progress) fields.push(progressField(progress, icon));
 
     // Tampilan embed seperti OwO; kalau bot tidak boleh kirim embed, pakai teks biasa.
-    if (!canEmbed(message)) return send(message, [`**${icon} ${name}'s HuntBot**`, ...intro, ...fields.slice(1).map((f) => `**${f.name}**\n${f.value}`)].join('\n'));
+    if (!canEmbed(message)) return send(message, [`**${icon} ${name}'s HuntBot**`, ...intro, ...fields.map((f) => `**${f.name}**\n${f.value}`)].join('\n'));
     return sendEmbed(message, {
         color: EMBED_COLOR,
         author: { name: `${name}'s HuntBot`, icon_url: message.author.displayAvatarURL?.() },
         thumbnail: { url: botImage(icon) },
-        description: intro[0],
+        // Baris `-# ` berisi karakter tak terlihat = celah kecil di bawah baris BEEP BOOP, seperti OwO.
+        description: [intro[0], '-# \u200b', ...intro.slice(1)].join('\n'),
         fields,
         footer: { text: `${rank ? `Rank #${fmt(rank)} • ` : ''}@${message.author.username}` }
     });
