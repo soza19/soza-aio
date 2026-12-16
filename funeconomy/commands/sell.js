@@ -9,7 +9,7 @@ const { parseExchangeArgs, rankSummary } = require('../zoo/args');
 const ringShop = require('../shop/ringShop');
 const weaponDb = require('../battle/weaponDb');
 const weaponView = require('../battle/weaponView');
-const { EXPIRE_MS } = require('../gameExpiry');
+const { EXPIRE_MS, EXPIRED_COLOR } = require('../gameExpiry');
 
 // Rank senjata untuk jual: cw uw rw ew mw lw fw (atau "uncommonweapons"). Kata "common"/"rare" sendiri tetap jual hewan.
 function weaponRank(token) {
@@ -45,7 +45,13 @@ function expireSellButtons(sent, build) {
             const fresh = await sent.fetch().catch(() => null);
             const stillAsking = fresh?.components?.[0]?.components?.[0]?.disabled === false;
             if (!stillAsking) return; // sudah dijual / dibatalkan
-            await fresh.edit({ ...build({ disabled: true, withFile: false }), allowedMentions: { parse: [] } });
+            // Seperti OwO: isi pesan tetap, hanya embed jadi abu-abu dan tombol mati.
+            const embeds = fresh.embeds.map((embed) => ({ ...embed.toJSON(), color: EXPIRED_COLOR }));
+            const components = fresh.components.map((row) => ({
+                ...row.toJSON(),
+                components: row.components.map((component) => ({ ...component.toJSON(), disabled: true }))
+            }));
+            await fresh.edit({ embeds, components, allowedMentions: { parse: [] } });
         } catch (error) {
             console.error('[FUNECONOMY] Could not expire sell message:', error.message);
         }
