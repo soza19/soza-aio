@@ -345,7 +345,7 @@ function rerollGone() {
  * Konfirmasi jual semua senjata satu rank (`ssell uw`). Gambar kanan atas = emoji aplikasi 'sell' (assets/emoji/sell.png).
  * customId: fbattle:sw:<sell|cancel>:<owner>:<rankIndex>
  */
-function sellMessage(ownerId, rankIndex, weapons, { disabled = false, color = EMBED_COLOR, result, withFile = true, mode = 'sell' } = {}) {
+function sellMessage(ownerId, rankIndex, weapons, { disabled = false, color = EMBED_COLOR || 0x7ab8f5, result, withFile = true, mode = 'sell' } = {}) {
 	const dismantle = mode === 'dismantle';
 	const rankName = RANK_NAMES[rankIndex];
 	const rankEmoji = weapons[0]?.rank?.emoji || WeaponInterface.ranks[rankIndex][2] || '';
@@ -375,7 +375,7 @@ function sellMessage(ownerId, rankIndex, weapons, { disabled = false, color = EM
  * Konfirmasi jual satu senjata (`ssell <id>`), seperti OwO. Senjata boss dapat peringatan.
  * customId: fbattle:sw1:<sell|cancel>:<owner>:<uwid>
  */
-function sellOneMessage(ownerId, weapon, { disabled = false, color = EMBED_COLOR, withFile = true, mode = 'sell' } = {}) {
+function sellOneMessage(ownerId, weapon, { disabled = false, color = EMBED_COLOR || 0x7ab8f5, withFile = true, mode = 'sell' } = {}) {
 	const dismantle = mode === 'dismantle';
 	const price = (dismantle ? weaponDb.SHARD_PRICES : weaponDb.SELL_PRICES)[weapon.rank.name];
 	const currency = dismantle ? `${emojis.shard()} Weapon Shards` : `${cfg.CASH_EMOJI} Cash`;

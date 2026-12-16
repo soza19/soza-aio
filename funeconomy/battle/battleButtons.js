@@ -25,6 +25,19 @@ const crateDb = require('./crateDb.js');
 const BUTTON_PREFIX = friend.BUTTON_PREFIX;
 const ephemeral = (interaction, content) => interaction.reply({ content, flags: MessageFlags.Ephemeral });
 
+/* Seperti OwO: isi pesan konfirmasi tidak diubah, hanya embed jadi abu-abu dan tombol dimatikan. */
+function grayOut(interaction) {
+	const embeds = interaction.message.embeds.map((embed) => ({ ...embed.toJSON(), color: EXPIRED_COLOR }));
+	const components = interaction.message.components.map((row) => ({
+		...row.toJSON(),
+		components: row.components.map((component) => ({ ...component.toJSON(), disabled: true }))
+	}));
+	return interaction.update({ embeds, components });
+}
+
+// Seperti OwO: setelah jual/bongkar, paling banyak 56 ikon senjata ditampilkan, sisanya diganti "...".
+const SHOWN_WEAPONS = 56;
+
 const parseRank = (text) => (text === 'x' || text === undefined ? undefined : parseInt(text, 10));
 const parseWid = (text) => parseInt(text, 10) || undefined;
 
@@ -134,21 +147,19 @@ async function handleWeaponSell(interaction, parts) {
 	const [, , action, ownerId, rankText] = parts;
 	const rank = parseInt(rankText, 10);
 	if (interaction.user.id !== ownerId) return ephemeral(interaction, "This isn't your sell!");
-	const current = await weaponDb.findRankWeapons(ownerId, rank);
-	if (action === 'cancel') {
-		return interaction.update({ ...weaponView.sellMessage(ownerId, rank, current, { disabled: true, color: EXPIRED_COLOR, withFile: false }) });
-	}
+	if (action === 'cancel') return grayOut(interaction);
 	const removed = await weaponDb.removeRank(ownerId, rank);
 	if (!removed.deleted) {
-		return interaction.update({ ...weaponView.sellMessage(ownerId, rank, [], { disabled: true, color: 0xff0000, result: 'You do not have any weapons of that rank to sell!', withFile: false }) });
+		await grayOut(interaction);
+		return interaction.followUp({ content: 'You do not have any weapons of that rank to sell!', flags: MessageFlags.Ephemeral });
 	}
 	const price = weaponDb.SELL_PRICES[removed.rank] * removed.deleted;
 	await Economy.add(ownerId, price);
 	const cash = require('../config').CASH_EMOJI;
 	const rankEmoji = removed.weapons[0].rank.emoji;
 	// Seperti OwO: setelah dijual, pesan konfirmasi diganti jadi teks biasa (tanpa embed, tombol, dan gambar).
-	const icons = removed.weapons.slice(0, 40).map((w) => w.emoji).join('');
-	const more = removed.weapons.length > 40 ? ` +${removed.weapons.length - 40}` : '';
+	const icons = removed.weapons.slice(0, SHOWN_WEAPONS).map((w) => w.emoji).join('');
+	const more = removed.weapons.length > SHOWN_WEAPONS ? '...' : '';
 	return interaction.update({
 		content: `**🔪 | ${userName(interaction.guild, interaction.user)}** sold **${removed.deleted}** ${rankEmoji} ${removed.rank} weapons for **${price.toLocaleString('en-US')}** ${cash}!\n**|** Sold: ${icons}${more}`,
 		embeds: [], components: [], attachments: [], allowedMentions: { parse: [] }
@@ -160,20 +171,18 @@ async function handleWeaponDismantle(interaction, parts) {
 	const [, , action, ownerId, rankText] = parts;
 	const rank = parseInt(rankText, 10);
 	if (interaction.user.id !== ownerId) return ephemeral(interaction, "This isn't your dismantle!");
-	const current = await weaponDb.findRankWeapons(ownerId, rank);
-	if (action === 'cancel') {
-		return interaction.update({ ...weaponView.sellMessage(ownerId, rank, current, { disabled: true, color: EXPIRED_COLOR, withFile: false, mode: 'dismantle' }) });
-	}
+	if (action === 'cancel') return grayOut(interaction);
 	const removed = await weaponDb.removeRank(ownerId, rank);
 	if (!removed.deleted) {
-		return interaction.update({ ...weaponView.sellMessage(ownerId, rank, [], { disabled: true, color: 0xff0000, result: 'You do not have any weapons of that rank to dismantle!', withFile: false, mode: 'dismantle' }) });
+		await grayOut(interaction);
+		return interaction.followUp({ content: 'You do not have any weapons of that rank to dismantle!', flags: MessageFlags.Ephemeral });
 	}
 	const price = weaponDb.SHARD_PRICES[removed.rank] * removed.deleted;
 	await crateDb.addShards(ownerId, price);
 	const rankEmoji = removed.weapons[0].rank.emoji;
 	// Seperti OwO: pesan konfirmasi diganti teks biasa; kalau senjatanya kebanyakan, daftar ikon dipotong dengan "..."
-	const icons = removed.weapons.slice(0, 40).map((w) => w.emoji).join('');
-	const more = removed.weapons.length > 40 ? '...' : '';
+	const icons = removed.weapons.slice(0, SHOWN_WEAPONS).map((w) => w.emoji).join('');
+	const more = removed.weapons.length > SHOWN_WEAPONS ? '...' : '';
 	return interaction.update({
 		content: `**🔨 | ${userName(interaction.guild, interaction.user)}**, You dismantled **${removed.deleted}** ${rankEmoji} **${removed.rank}** weapons for **${price.toLocaleString('en-US')}** ${emojis.shard()} Weapon Shards!\n${require('../zoo/format').BLANK} **| Dismantled:** ${icons}${more}`,
 		embeds: [], components: [], attachments: [], allowedMentions: { parse: [] }
@@ -184,14 +193,12 @@ async function handleWeaponDismantle(interaction, parts) {
 async function handleSingleDismantle(interaction, parts) {
 	const [, , action, ownerId, uwid] = parts;
 	if (interaction.user.id !== ownerId) return ephemeral(interaction, "This isn't your dismantle!");
+	if (action === 'cancel') return grayOut(interaction);
 	const name = userName(interaction.guild, interaction.user);
 	const doc = await weaponDb.getWeaponDoc(uwid, ownerId);
 	const weapon = weaponDb.parseWeapon(doc);
 	const gone = (text) => interaction.update({ content: `**🚫 | ${name}**, ${text}`, embeds: [], components: [], attachments: [], allowedMentions: { parse: [] } });
 	if (!weapon) return gone('I could not find that weapon!');
-	if (action === 'cancel') {
-		return interaction.update({ ...weaponView.sellOneMessage(ownerId, weapon, { disabled: true, color: EXPIRED_COLOR, withFile: false, mode: 'dismantle' }) });
-	}
 	const result = await weaponDb.removeWeapon(ownerId, uwid);
 	if (result.error === 'equipped') return gone('please unequip the weapon to dismantle it!');
 	if (result.error === 'unsellable') return gone('This weapon cannot be dismantled!');
@@ -209,14 +216,12 @@ async function handleSingleDismantle(interaction, parts) {
 async function handleSingleSell(interaction, parts) {
 	const [, , action, ownerId, uwid] = parts;
 	if (interaction.user.id !== ownerId) return ephemeral(interaction, "This isn't your sell!");
+	if (action === 'cancel') return grayOut(interaction);
 	const name = userName(interaction.guild, interaction.user);
 	const doc = await weaponDb.getWeaponDoc(uwid, ownerId);
 	const weapon = weaponDb.parseWeapon(doc);
 	const gone = (text) => interaction.update({ content: `**🚫 | ${name}**, ${text}`, embeds: [], components: [], attachments: [], allowedMentions: { parse: [] } });
 	if (!weapon) return gone('I could not find that weapon!');
-	if (action === 'cancel') {
-		return interaction.update({ ...weaponView.sellOneMessage(ownerId, weapon, { disabled: true, color: EXPIRED_COLOR, withFile: false }) });
-	}
 	const result = await weaponDb.removeWeapon(ownerId, uwid);
 	if (result.error === 'equipped') return gone('please unequip the weapon to sell it!');
 	if (result.error === 'unsellable') return gone('This weapon cannot be sold!');
