@@ -82,15 +82,32 @@ async function grant(userId, kind, rng) {
 
 const KINDS = ['cash', 'lootbox', 'crate', 'gem', 'shards'];
 
-/* Kalimat bergaya OwO: [sebelum hadiah, sesudah hadiah]. Hadiah dipilih acak dari KINDS (floot langka). */
-const LINES = {
-    cash: ['A little elf slipped something under the tree for you:', 'is yours to keep!'],
-    lootbox: ['Santa left a present at your door, and inside is', 'waiting for you!'],
-    crate: ['Something heavy was hiding behind the Christmas tree: you got', 'to open!'],
-    gem: ['A star on top of the tree is shining for you:', 'is waiting at your place!'],
-    shards: ['Snow fell and sparkled in your hands, turning into', 'for you!'],
-    floot: ['Santa smiles and gives you a rare gift:', 'just for you!']
+/* Kalimat bergaya OwO per event: [sebelum hadiah, sesudah hadiah]. Hadiah dipilih acak dari KINDS (floot langka). */
+const THEMES = {
+    christmas: {
+        icon: '🎄',
+        lines: {
+            cash: ['A little elf slipped something under the tree for you:', 'is yours to keep!'],
+            lootbox: ['Santa left a present at your door, and inside is', 'waiting for you!'],
+            crate: ['Something heavy was hiding behind the Christmas tree: you got', 'to open!'],
+            gem: ['A star on top of the tree is shining for you:', 'is waiting at your place!'],
+            shards: ['Snow fell and sparkled in your hands, turning into', 'for you!'],
+            floot: ['Santa smiles and gives you a rare gift:', 'just for you!']
+        }
+    },
+    motherday: {
+        icon: '💐',
+        lines: {
+            cash: ['A warm hug from mom came with a little gift:', 'is yours to keep!'],
+            lootbox: ['Mom left a gift box at your door, and inside is', 'waiting for you!'],
+            crate: ['A heavy parcel arrived with love from mom: you got', 'to open!'],
+            gem: ['A bouquet with a shining star tucked inside:', 'is waiting at your place!'],
+            shards: ['Flower petals sparkled in your hands, turning into', 'for you!'],
+            floot: ['Mom smiles and hands you a rare surprise:', 'just for you!']
+        }
+    }
 };
+const themeOf = (name) => THEMES[name] || THEMES.christmas;
 
 /* Coba jatuhkan hadiah event. Return { text, count } atau null (bukan event / tidak beruntung / jatah habis). */
 async function tryDrop(userId, { now = Date.now(), rng = Math.random } = {}) {
@@ -103,7 +120,7 @@ async function tryDrop(userId, { now = Date.now(), rng = Math.random } = {}) {
     const reward = await grant(userId, kind, rng);
     // Catat untuk `sev drop` (tidak ditunggu, tidak pernah error)
     require('./eventDropLog').record(userId, event.name, { kind, amount: reward.amount, count }, now);
-    return { text: reward.text, count, kind };
+    return { text: reward.text, count, kind, event: event.name };
 }
 
 /* Panggil setelah hunt / battle berhasil. Kirim satu baris pesan kalau dapat hadiah. Tidak pernah melempar error. */
@@ -111,9 +128,10 @@ async function announceDrop(message, name) {
     try {
         const drop = await tryDrop(message.author.id);
         if (!drop) return null;
-        const line = LINES[drop.kind] || LINES.shards;
+        const theme = themeOf(drop.event);
+        const line = theme.lines[drop.kind] || theme.lines.shards;
         return await message.channel.send({
-            content: `🎄 **|** \`[${drop.count}/${DAILY_LIMIT}]\` <@${message.author.id}> ${line[0]} ${drop.text} ${line[1]}`,
+            content: `${theme.icon} **|** \`[${drop.count}/${DAILY_LIMIT}]\` <@${message.author.id}> ${line[0]} ${drop.text} ${line[1]}`,
             allowedMentions: { parse: [] }
         });
     } catch (error) {
