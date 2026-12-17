@@ -19,7 +19,10 @@ const RANKS = {
     hidden:    { order: 11, emoji: '⚫', alias: ['h'],              rarity: 0.0001,  price: 1000000, points: 500000, essence: 500000, xp: 300000 }
 };
 // Jendela event (zona WIB, UTC+7). Ubah tanggal di sini untuk memperpanjang/memperpendek event.
-const EVENTS = { christmas: { start: [2026, 12, 24], end: [2027, 1, 1] } }; // 24 Des 2026 00:00 s/d 1 Jan 2027 23:59 WIB (tidak berulang tiap tahun)
+const EVENTS = {
+    motherday: { start: [2026, 12, 22], end: [2026, 12, 24] }, // Hari Ibu: 22-24 Des 2026 (3 hari, WIB)
+    christmas: { start: [2026, 12, 24], end: [2027, 1, 1] } // 24 Des 2026 00:00 s/d 1 Jan 2027 23:59 WIB (tidak berulang tiap tahun)
+};
 function eventActive(name, now = new Date()) {
     const ev = EVENTS[name];
     if (!ev) return false;
@@ -98,6 +101,8 @@ const ROSTER = [
     ["gingerbread", "🍪", "special", [5, 8, 5, 8, 7, 6], "Run, run, as fast as you can!", ["gingerbread", "cookie"]],
     ["walrus", "🦭", "special", [9, 8, 7, 5, 6, 8], "Wears a santa hat over its mighty tusks.", ["walrus"]],
     ["yeti", "❄️", "special", [9, 9, 7, 6, 6, 7], "A shy snow giant who loves the holidays.", ["yeti"]],
+    ["christmas", "🎅", "special", [7, 7, 7, 8, 8, 8], "Wears a cozy Santa hat and spreads holiday cheer.", ["christmas", "santa", "xmas"]],
+    ["motherday", "💐", "special", [8, 6, 7, 8, 8, 8], "Brings a warm hug and a gift for everyone it loves.", ["motherday", "mothersday", "mother"]],
     ["sjelly", "🪼", "special", [6, 4, 5, 7, 9, 8], "Glows softly and leaves a trail of bubbles.", ["sjelly"]],
     ["shamster", "🐹", "special", [4, 6, 4, 8, 7, 5], "Stuffs its cheeks with sparkling seeds.", ["shamster", "hamster"]],
     ["skoala", "🐨", "special", [9, 5, 8, 6, 5, 8], "Naps on a branch while leaves float around it.", ["skoala", "koala"]],
@@ -114,7 +119,7 @@ const ROSTER = [
 ];
 
 // Hewan special khusus event: hanya muncul dari hunt selama event aktif (key -> nama event).
-const EVENT_ANIMALS = { rudolph: 'christmas', polarbear: 'christmas', snowman: 'christmas', gingerbread: 'christmas', walrus: 'christmas', yeti: 'christmas' };
+const EVENT_ANIMALS = { rudolph: 'christmas', polarbear: 'christmas', snowman: 'christmas', gingerbread: 'christmas', walrus: 'christmas', yeti: 'christmas', christmas: 'christmas', motherday: 'motherday' };
 
 const ANIMALS = {};
 const ANIMAL_ALIASES = {};
