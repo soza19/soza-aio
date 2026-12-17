@@ -13,6 +13,30 @@ const V2 = 32768;
 const COLOR = 0x7ab8f5;
 const EVENT_ITEMS_PER_DAY = 10;
 
+/* Teks per event. Event baru cukup menambah satu entri di sini dan di EVENTS (zoo/data.js). */
+const THEMES = {
+    christmas: {
+        name: 'Christmas',
+        header: '🎄❄️ MERRY CHRISTMAS EVERYONE! ❄️🎄',
+        title: 'Dec Event FAQ',
+        faq: 'Dec FAQ',
+        holidays: 'Christmas, New Years and special Winter themed pet',
+        rewardsFrom: 'Dec holidays',
+        closing: (year, victory) => `Merry Christmas to those who celebrate and Happy New Years!! See you all in ${year + 1}${victory}`
+    },
+    motherday: {
+        name: "Mother's Day",
+        header: "💐🌸 HAPPY MOTHER'S DAY EVERYONE! 🌸💐",
+        title: "Mother's Day Event FAQ",
+        faq: "Mother's Day FAQ",
+        holidays: "Mother's Day",
+        rewardsFrom: "Mother's Day",
+        onDaily: false, // tanpa pesan otomatis saat sdaily (FAQ-nya tetap bisa dibuka lewat sev)
+        closing: (year, victory) => `Happy Mother's Day to all the amazing moms out there!! See you all next year${victory}`
+    }
+};
+const themeOf = (name) => THEMES[name] || THEMES.christmas;
+
 const text = (content) => ({ type: 10, content });
 const sep = () => ({ type: 14, divider: true, spacing: 1 });
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -29,11 +53,13 @@ function windowOf(name) {
 }
 
 function activeEvent(now = Date.now()) {
+    // Kalau dua event berjalan bersamaan, yang paling baru dimulai yang ditampilkan.
+    let found = null;
     for (const name of Object.keys(EVENTS)) {
         const w = windowOf(name);
-        if (w && now >= w.start && now < w.end) return { name, ...w };
+        if (w && now >= w.start && now < w.end && (!found || w.start > found.start)) found = { name, ...w };
     }
-    return null;
+    return found;
 }
 
 /* Format waktu seperti cooldown ("1 day 3 hours 5 minutes"), tanpa detik karena eventnya berhari-hari. */
@@ -57,6 +83,7 @@ function render(event, now = Date.now()) {
     const fabledSpecial = Object.values(gems.GEMS).find((g) => g.type === 'Special' && g.rank === 'fabled');
     const gem = fabledSpecial?.emoji || '⭐';
     const special = RANKS.special.emoji;
+    const theme = themeOf(event.name);
     const rewards = [
         `${cfg.CASH_EMOJI} ${fmt(1000)}-${fmt(10000)}`,
         `${emojis.lootbox()} 1-3`,
@@ -65,31 +92,31 @@ function render(event, now = Date.now()) {
         `${emojis.shard()} 300-1,000`
     ].join(', ');
     const body = [
-        '🎄❄️ MERRY CHRISTMAS EVERYONE! ❄️🎄',
-        '**Dec Event FAQ**',
+        theme.header,
+        `**${theme.title}**`,
         '',
         '__What are the holidays being celebrated?__',
-        '||Christmas, New Years and special Winter themed pet||',
+        `||${theme.holidays}||`,
         '__How long is the event?__',
-        `Ends at <t:${Math.floor((event.end - 1000) / 1000)}:F>`,
+        `Event ending at <t:${Math.floor((event.end - 1000) / 1000)}:F>`,
         `__How many ${special} pets are available?__`,
-        `- Pet Amount: ||${pets.length} pets||`,
+        `- Pet Amount: ||${pets.length} pet${pets.length === 1 ? '' : 's'}||`,
         // Emoji kustom tidak tampil di dalam spoiler, jadi hanya nama emojinya (mis. 2026dec_rudolph).
-        `- Pet Names: ||${pets.map((a) => `${EVENTS[event.name].start[0]}dec_${a.name}`).join(', ')}||`,
+        `- Pet Names: ||${pets.map((a) => emojis.emojiName(a.key)).join(', ')}||`,
         `- Catch Rates: ${rate.toFixed(2)}% each`,
         `__Can I use my ${gem} Special Gems for this event?__`,
         'Yes, you can use your special gems during the event!',
         '',
-        '**Dec FAQ**',
+        `**${theme.faq}**`,
         '__How to get event rewards?__',
-        'The rewards celebrating Dec holidays can be obtained via hunt and battle.',
+        `The rewards celebrating ${theme.rewardsFrom} can be obtained via hunt and battle.`,
         '__How many can I get per day?__',
         `You can get up to ${EVENT_ITEMS_PER_DAY} rewards per day!`,
         '__What does it do?__',
         'The rewards are added straight to your inventory.',
         `- Possible rewards: ||${rewards}, small chance for ${emojis.floot()}||`,
         '',
-        `Merry Christmas to those who celebrate and Happy New Years!! See you all in ${EVENTS[event.name].start[0] + 1} ${emojis.bossVictory()}`
+        theme.closing(EVENTS[event.name].start[0], emojis.bossVictory())
     ].join('\n');
     return {
         components: [{
@@ -107,8 +134,8 @@ function render(event, now = Date.now()) {
 async function announce(channel, now = Date.now()) {
     if (!channel) return null;
     const event = activeEvent(now);
-    if (!event) return null;
+    if (!event || themeOf(event.name).onDaily === false) return null;
     return channel.send(render(event, now));
 }
 
-module.exports = { announce, activeEvent, windowOf, formatLeft, render };
+module.exports = { announce, activeEvent, windowOf, formatLeft, render, THEMES, themeOf };
