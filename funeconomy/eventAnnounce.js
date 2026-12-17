@@ -79,7 +79,7 @@ function formatLeft(ms) {
 function render(event, now = Date.now()) {
     const pets = Object.values(ANIMALS).filter((a) => a.event === event.name);
     // Peluang tiap hewan event = peluang rank special (sudah termasuk bonus event) x porsi hewan event / jumlah hewan
-    const rate = pets.length ? (getRarities({ now: new Date(now) }).special * 0.9) / pets.length : 0;
+    const rate = pets.length ? (getRarities({ now: new Date(now), special: { amount: 1 } }).special * 0.9) / pets.length : 0;
     const fabledSpecial = Object.values(gems.GEMS).find((g) => g.type === 'Special' && g.rank === 'fabled');
     const gem = fabledSpecial?.emoji || '⭐';
     const special = RANKS.special.emoji;
