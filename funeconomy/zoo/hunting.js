@@ -15,21 +15,29 @@ const activeEvents = (now) => Object.keys(EVENTS).filter((name) => eventActive(n
 function getRarities(opts = {}) {
     const rarity = {};
     for (const id of RANK_ORDER) rarity[id] = RANKS[id].conditional ? 0 : RANKS[id].rarity;
+    // Rank gem hanya muncul kalau ada gem aktif (gem apa pun); gem Lucky melipatgandakan peluangnya.
+    // Rank special hanya muncul kalau gem Special aktif (gem bintang); gem itu melipatgandakan peluangnya.
+    // Autohunt (huntbot) tidak memakai gem: rank gem, rank special, dan bonus event tetap berlaku seperti biasa.
+    if (!opts.huntbot) {
+        rarity.common += rarity.gem + rarity.special;
+        rarity.gem = 0;
+        rarity.special = 0;
+    }
     if (opts.gem) {
-        // Rank gem sudah bisa muncul dari hunt biasa; gem Lucky hanya melipatgandakan peluangnya.
+        rarity.common += rarity.gem;
         let gemRarity = RANKS.gem.rarity;
         if (opts.lucky) gemRarity *= opts.lucky.amount;
-        rarity.common -= gemRarity - rarity.gem;
+        rarity.common -= gemRarity;
         rarity.gem = gemRarity;
     }
     if (opts.special) {
-        // Gem Special melipatgandakan peluang rank special.
+        rarity.common += rarity.special;
         const specialRarity = RANKS.special.rarity * opts.special.amount;
-        rarity.common -= specialRarity - rarity.special;
+        rarity.common -= specialRarity;
         rarity.special = specialRarity;
     }
-    // Selama event aktif, peluang rank special naik (hewan event ada di rank special). Berlaku untuk hunt biasa dan huntbot.
-    if (activeEvents(opts.now).length) {
+    // Selama event aktif, peluang rank special naik (hewan event ada di rank special): hunt manual hanya dengan gem Special, huntbot selalu.
+    if ((opts.special || opts.huntbot) && activeEvents(opts.now).length) {
         rarity.common -= EVENT_SPECIAL_BONUS;
         rarity.special += EVENT_SPECIAL_BONUS;
     }
