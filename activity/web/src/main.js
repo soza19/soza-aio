@@ -13,7 +13,9 @@ const ICON = {
   plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   vol: '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
   next: '<path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/>',
-  more: '<path d="M18 6L6 18M6 6l12 12"/>'
+  more: '<path d="M18 6L6 18M6 6l12 12"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'
 };
 const svg = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24">${ICON[name]}</svg>`;
 const PLAY = '<svg class="fill" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>';
@@ -37,7 +39,7 @@ const el = (tag, props = {}, ...kids) => {
     else if (k === 'style') n.style.cssText = v;
     else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
   }
-  for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid.nodeType ? kid : document.createTextNode(kid));
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) n.append(kid.nodeType ? kid : document.createTextNode(kid));
   return n;
 };
 const fmt = (ms) => {
@@ -270,9 +272,37 @@ function openSheet(content) {
 }
 function closeSheet() { document.getElementById('sheet')?.remove(); S.sheet = null; S.lyricsOpen = false; }
 
+function copyText(text) {
+  const done = () => toast('Copied');
+  try { navigator.clipboard.writeText(text).then(done, () => toast(text)); } catch { toast(text); }
+}
+function closePopover() { document.getElementById('pop')?.remove(); document.getElementById('pop-bg')?.remove(); S.popOpen = false; }
 function openListeners() {
-  const l = S.snap?.listeners || [];
-  openSheet([el('h3', {}, 'Listening now'), l.length ? l.map((m) => el('div', { class: 'opt' }, el('img', { src: m.avatar, alt: '', style: 'width:34px;height:34px;border-radius:50%' }), m.name)) : el('div', { class: 'sub', style: 'color:var(--dim)' }, 'Nobody yet.')]);
+  if (S.popOpen) return closePopover();
+  S.popOpen = true;
+  document.body.append(el('div', { id: 'pop-bg', class: 'pop-bg', onclick: closePopover }), el('div', { id: 'pop', class: 'pop' }));
+  renderPopover();
+}
+function renderPopover() {
+  const box = document.getElementById('pop');
+  if (!box) return;
+  const sn = S.snap || {}, info = sn.info || {}, l = sn.listeners || [];
+  const row = (label, value, copy) => el('div', { class: 'prow' }, el('span', {}, label), el('b', {}, value, copy ? el('button', { class: 'cp', 'aria-label': 'Copy', onclick: () => copyText(String(value)), html: svg('copy') }) : null));
+  const ping = info.ping != null ? `${info.ping} ms` : '';
+  const anchor = document.getElementById('toprow');
+  if (anchor) box.style.top = `${anchor.getBoundingClientRect().bottom + 6}px`;
+  box.replaceChildren(
+    el('div', { class: 'phead' }, el('span', {}, el('i', { class: `dot${sn.nodeOnline ? '' : ' off'}` }), sn.nodeOnline ? (sn.connected ? 'Connected' : 'Ready') : 'Offline'), el('b', { class: 'ok' }, ping)),
+    el('div', { class: 'ptitle' }, `Listening · ${l.length}`),
+    ...(l.length ? l.map((m) => el('div', { class: 'pl-row' }, el('img', { src: m.avatar, alt: '' }), m.name)) : [el('div', { class: 'sub', style: 'color:var(--dim);padding:4px 0' }, 'Nobody yet.')]),
+    el('div', { class: 'psep' }),
+    row('Discord voice region', info.region || '-'),
+    row('Shard', String(info.shard ?? '-')),
+    row('Audio server', info.node || '-', true),
+    row('Server ID', info.guildId || '-', true),
+    row('Your ID', sn.me?.id || '-', true),
+    el('div', { class: 'ptitle' }, 'Fix audio issues'),
+    el('button', { class: `pbtn danger${canControl() && sn.connected ? '' : ' dis'}`, onclick: async () => { closePopover(); await control('recreate'); toast('Player recreated'); } }, el('span', { html: svg('bolt') }), 'Recreate player'));
 }
 
 function openPlaylistPicker(track) {
@@ -346,6 +376,7 @@ async function poll() {
     if (S.tab === 'home' && !S.query) renderMain();
     renderTop(); renderDock();
   }
+  if (S.popOpen) renderPopover();
 }
 async function loadExtras() {
   const [r, f] = await Promise.all([api('/recommended').catch(() => null), api('/feed').catch(() => null)]);
