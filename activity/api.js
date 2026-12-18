@@ -136,6 +136,25 @@ async function recordPlay(guildId, userIds, track) {
     }
 }
 
+/* ---------- posisi lagu ---------- */
+// player.position hanya diperbarui Lavalink tiap ~5 detik. Sama seperti lirik live di embed now playing,
+// posisi diperkirakan: posisi terakhir + waktu sejak posisi itu berubah. Dicek tiap 0,5 detik di server
+// (bukan hanya saat halaman meminta), supaya lirik dan progress tidak telat.
+const posTrack = new Map(); // guildId -> { key, pos, at }
+function estimatePosition(guildId, player) {
+    const reported = Math.max(0, Number(player?.position) || 0);
+    const key = player?.current?.info?.uri || null;
+    const now = Date.now();
+    let t = posTrack.get(guildId);
+    if (!t || t.key !== key || t.pos !== reported) {
+        if (!t && posTrack.size > 200) posTrack.delete(posTrack.keys().next().value);
+        t = { key, pos: reported, at: now };
+        posTrack.set(guildId, t);
+    }
+    const moving = Boolean(player?.playing && !player?.paused);
+    return Math.min(player?.current?.info?.length || Infinity, t.pos + (moving ? now - t.at : 0));
+}
+
 /* ---------- player ---------- */
 const nodeOnline = (client) => [...(client.riffy?.nodeMap?.values() || [])].some((n) => n?.connected);
 
@@ -173,7 +192,7 @@ function snapshot(client, guild, user) {
             ...publicTrack(plainTrack(player.current)),
             requester: player.current.requester?.username || null
         } : null,
-        position: Math.max(0, Number(player?.position) || 0),
+        position: player ? Math.max(0, Math.round(estimatePosition(guild.id, player))) : 0,
         paused: Boolean(player?.paused),
         playing: Boolean(player?.playing),
         volume: Number(player?.volume ?? 100),
@@ -488,6 +507,11 @@ function mount(app, client) {
     }));
 
     app.use('/api', api);
+
+    const posTimer = setInterval(() => {
+        try { for (const [guildId, player] of client.riffy?.players || []) estimatePosition(guildId, player); } catch { /* abaikan */ }
+    }, 500);
+    posTimer.unref?.();
 
     /* ----- halaman Activity ----- */
     const indexFile = path.join(DIST, 'index.html');
