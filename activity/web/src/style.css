@@ -263,3 +263,19 @@ p.sub { margin: 0 0 12px; color: var(--dim); }
 .pvol { display: flex; align-items: center; gap: 12px; color: rgba(255, 255, 255, 0.7); margin-top: 6px; }
 .pvol svg { width: 18px; height: 18px; }
 @media (max-height: 640px) { .bigart { width: min(100%, 40vh); } .ln { font-size: 24px; } }
+
+/* ===== Penyesuaian ke Diva ===== */
+.trans .t svg { fill: currentColor; stroke: currentColor; stroke-width: 1.5; }
+.player { padding: calc(env(safe-area-inset-top, 0px) + 20px) 20px calc(20px + env(safe-area-inset-bottom, 0px)); }
+.phd { margin-bottom: 0; }
+.pbody { justify-content: flex-start; gap: 0; padding-top: 34px; }
+.pbody.lyr { padding-top: 14px; gap: 10px; }
+.bigart { width: calc(100% - 34px); align-self: center; background: #000 center/contain no-repeat; border-radius: 20px; }
+.ptm { margin-top: 56px; }
+.ptm .meta b { font-size: 20px; }
+.pfoot { padding-top: 0; }
+.trans { margin: 14px 0 8px; }
+.trans .bigplay { width: auto; height: auto; background: none; box-shadow: none; color: #fff; }
+.trans .bigplay svg { width: 56px; height: 56px; }
+.pvol { margin-top: 24px; }
+.player input[type=range] { height: 7px; }

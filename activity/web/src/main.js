@@ -18,6 +18,8 @@ const ICON = {
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
   qadd: '<path d="M3 6h12M3 12h12M3 18h8"/><path d="M18 14v6M15 17h6"/>',
   prev: '<path d="M19 4L9 12l10 8z"/><path d="M5 5v14"/>',
+  rew: '<path d="M11 5L2 12l9 7z"/><path d="M21 5l-9 7 9 7z"/>',
+  ffw: '<path d="M13 5l9 7-9 7z"/><path d="M3 5l9 7-9 7z"/>',
   vlow: '<path d="M11 5L6 9H3v6h3l5 4z"/>'
 };
 const svg = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24">${ICON[name]}</svg>`;
@@ -26,7 +28,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-18.4'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-18.5'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -433,12 +435,12 @@ function renderPlayer() {
   let body;
   if (S.player === 'lyrics') {
     body = el('div', { class: 'pbody lyr' },
-      el('div', { class: 'lmini' }, el('div', { class: 'art', style: bg(c?.artwork) }), meta, heart, addpl),
+      el('div', { class: 'lmini' }, el('div', { class: 'art', style: bg(c?.artwork) }), meta, addpl, heart),
       el('div', { class: 'lscroll' }, c && S.lyr?.uri === c.uri ? S.lyr.box : el('div', { class: 'lyrics' }, el('div', { class: 'ln msg' }, c ? 'Loading lyrics…' : 'Nothing is playing.'))));
   } else {
     body = el('div', { class: 'pbody' },
       el('div', { class: 'bigart', style: bg(c?.artwork), html: c?.artwork ? '' : VINYL }),
-      el('div', { class: 'ptm' }, meta, heart, addpl));
+      el('div', { class: 'ptm' }, meta, addpl, heart));
   }
 
   const seek = el('input', { id: 'seek', type: 'range', min: 0, max: c?.length || 1, step: 1000, value: 0, class: ok && c.length ? '' : 'dis', onchange: (e) => ok && control('seek', Number(e.target.value)) });
@@ -446,9 +448,9 @@ function renderPlayer() {
   const loopOn = sn.loop && sn.loop !== 'none';
   const tr = el('div', { class: 'trans' },
     el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Shuffle', onclick: () => control('shuffle'), html: svg('shuffle') }),
-    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Restart', onclick: () => control('seek', 0), html: svg('prev') }),
+    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Restart', onclick: () => control('seek', 0), html: svg('rew') }),
     el('button', { class: `bigplay${ok ? '' : ' dis'}`, 'aria-label': 'Play/Pause', onclick: () => control(sn.paused ? 'resume' : 'pause'), html: sn.paused || !c ? PLAY : PAUSE }),
-    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Next', onclick: () => control('skip'), html: svg('next') }),
+    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Next', onclick: () => control('skip'), html: svg('ffw') }),
     el('button', { class: `t${loopOn ? ' on' : ''}${canControl() ? '' : ' dis'}`, 'aria-label': 'Loop', onclick: () => control('loop', sn.loop === 'none' ? 'queue' : sn.loop === 'queue' ? 'track' : 'none'), html: svg('loop') + (sn.loop === 'track' ? '<small>1</small>' : '') }));
   const vinp = el('input', { type: 'range', min: 0, max: 100, value: 0, class: canControl() ? '' : 'dis', oninput: (e) => e.target.style.setProperty('--p', `${e.target.value}%`), onchange: (e) => canControl() && control('volume', Number(e.target.value)) });
   setRange(vinp, sn.volume ?? 100, 100);
