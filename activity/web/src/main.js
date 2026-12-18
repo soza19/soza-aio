@@ -58,7 +58,7 @@ function toast(text) {
   const t = el('div', { class: 'toast' }, text);
   document.body.append(t);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.remove(), 3500);
+  toastTimer = setTimeout(() => t.remove(), 6000);
 }
 
 async function api(path, { method = 'GET', body } = {}) {
@@ -234,8 +234,8 @@ function renderDock() {
     el('div', { class: 'r1' },
       el('div', { class: 'art', style: bg(c?.artwork), html: c?.artwork ? '' : '<svg class="fill" viewBox="0 0 24 24" style="width:26px;height:26px;color:var(--dim)"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="#0a0e14"/></svg>' }),
       el('div', { class: 'meta' }, el('b', {}, c ? c.title : 'No track playing'), el('span', {}, c ? c.author : 'Add a song to get started')),
-      el('button', { class: `sm${liked ? ' on' : ''}`, 'aria-label': 'Like', onclick: () => c && toggleLike(c), html: liked ? HEART_FILL : svg('heart') }),
-      el('button', { class: 'sm', 'aria-label': 'Add to playlist', onclick: () => c && openPlaylistPicker(c), html: svg('plus') }),
+      el('button', { class: `sm${liked ? ' on' : ''}`, 'aria-label': 'Like', onclick: () => (c ? toggleLike(c) : toast('Nothing is playing yet.')), html: liked ? HEART_FILL : svg('heart') }),
+      el('button', { class: 'sm', 'aria-label': 'Add to playlist', onclick: () => (c ? openPlaylistPicker(c) : toast('Nothing is playing yet. Use the + on a song to queue it.')), html: svg('plus') }),
       el('button', { class: `sm${S.volOpen ? ' on' : ''}`, 'aria-label': 'Volume', onclick: () => { S.volOpen = !S.volOpen; renderDock(); }, html: svg('vol') }),
       el('button', { class: `play${canControl() && c ? '' : ' dis'}`, 'aria-label': 'Play/Pause', onclick: () => control(sn.paused ? 'resume' : 'pause'), html: sn?.paused || !c ? PLAY : PAUSE }),
       el('button', { class: `sm${canControl() && c ? '' : ' dis'}`, 'aria-label': 'Skip', onclick: () => control('skip'), html: svg('next') })));
