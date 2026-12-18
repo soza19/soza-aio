@@ -91,6 +91,7 @@ function selectLrcLibResult(results, title, artist, durationSeconds, syncedOnly)
     const candidates = results
         .filter(result => result && (result.plainLyrics || result.syncedLyrics))
         .filter(result => !syncedOnly || hasSyncedLyrics(result.syncedLyrics))
+        .filter(result => textSimilarity(title, result.trackName) >= 0.5)
         .map((result, index) => {
             let score = textSimilarity(title, result.trackName) * 4;
             if (artist && result.artistName) score += textSimilarity(artist, result.artistName) * 3;
@@ -271,40 +272,56 @@ function titleCandidates(title = '', artist = '') {
         seen.add(key);
         out.push({ title: t, artist: a });
     };
-    add(title, artist);
-
     const channel = String(artist || '')
         .replace(/\s*-\s*Topic$/i, '')
         .replace(/\b(VEVO|Official|Records?|Music|Channel|Entertainment|Lyrics?)\b/gi, '')
         .replace(/\s+/g, ' ').trim();
+    const noise = /\b(official|lyrics?|lyric video|music video|mv|audio|video|hd|4k|visualizer|live|remix|ft|feat|featuring|cover|slowed|reverb|sped up|speed up)\b/i;
+    const inner = [...String(title || '').matchAll(/[\(\[\{【「『]([^\)\]\}】」』]+)[\)\]\}】」』]/g)].map((m) => m[1].trim()).filter((x) => x && !noise.test(x));
     const base = String(title || '')
         .replace(/[\(\[\{【「『][^\)\]\}】」』]*[\)\]\}】」』]/g, ' ')
         .replace(/\b(ft|feat|featuring)\.?\s.*$/i, ' ')
         .replace(/\b(Official|Lyrics?|Lyric Video|Music Video|MV|Audio|Video|HD|4K|Visualizer)\b/gi, ' ')
         .replace(/\s+/g, ' ').trim();
-
     const parts = base.split(/\s+[-–—|:]\s+/).map((x) => x.trim()).filter(Boolean);
+
+    const derived = [];
+    const orig = [];
+    const addTo = (list, t, a) => { const n = out.length; add(t, a); if (out.length > n) { const c = out.pop(); seen.delete(`${c.title.toLowerCase()}|${c.artist.toLowerCase()}`); list.push(c); } };
     if (parts.length >= 2) {
-        add(parts.slice(1).join(' '), parts[0]);
-        add(parts[0], parts.slice(1).join(' '));
-        add(parts.slice(1).join(' '), channel);
+        for (const i of inner) addTo(derived, i, parts[0]);
+        addTo(derived, parts.slice(1).join(' '), parts[0]);
+        addTo(derived, parts[0], parts.slice(1).join(' '));
+        addTo(derived, parts.slice(1).join(' '), channel);
+    } else {
+        for (const i of inner) addTo(derived, i, channel);
     }
     const quoted = String(title || '').match(/^(.+?)\s*["“'‘]([^"”'’]+)["”'’]/);
-    if (quoted) add(quoted[2], quoted[1]);
-    add(base, channel);
-    add(base, '');
+    if (quoted) addTo(derived, quoted[2], quoted[1]);
+    addTo(orig, title, artist);
+    addTo(orig, base, channel);
+    addTo(orig, base, '');
+    // judul bergaya YouTube ("Artis - Lagu (…)"): tebakan hasil pecahan lebih dulu, judul mentah paling akhir
+    const ordered = derived.length ? [...derived, ...orig] : orig;
+    for (const c of ordered) add(c.title, c.artist);
     return out.slice(0, 5);
 }
 
-async function firstFound(fn, title, artist, durationSeconds) {
-    for (const c of titleCandidates(title, artist)) {
-        const found = await fn(c.title, c.artist, durationSeconds).catch(() => null);
-        if (found) return found;
+// Hasil dari tebakan (bukan judul asli) bisa saja versi lagu lain. Kalau durasinya beda jauh,
+// jangan pakai lirik ber-timestamp karena waktunya tidak akan pas (teks biasa tetap boleh).
+async function firstFound(fn, title, artist, durationSeconds, synced) {
+    const list = titleCandidates(title, artist);
+    for (let i = 0; i < list.length; i++) {
+        const found = await fn(list[i].title, list[i].artist, durationSeconds).catch(() => null);
+        if (!found) continue;
+        const off = i > 0 && durationSeconds && found.duration && Math.abs(found.duration - durationSeconds) > 6;
+        if (!off) return found;
+        if (!synced) return { ...found, syncedLyrics: '' };
     }
     return null;
 }
-const fetchLyrics = (title, artist = '', durationSeconds = null) => firstFound(fetchLyricsOnce, title, artist, durationSeconds);
-const fetchSyncedLyrics = (title, artist = '', durationSeconds = null) => firstFound(fetchSyncedLyricsOnce, title, artist, durationSeconds);
+const fetchLyrics = (title, artist = '', durationSeconds = null) => firstFound(fetchLyricsOnce, title, artist, durationSeconds, false);
+const fetchSyncedLyrics = (title, artist = '', durationSeconds = null) => firstFound(fetchSyncedLyricsOnce, title, artist, durationSeconds, true);
 
 module.exports = {
     fetchLyrics,
