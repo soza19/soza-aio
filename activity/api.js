@@ -14,6 +14,7 @@ const axios = require('axios');
 const crypto = require('crypto');
 const { startRiffyPlayerIfIdle } = require('../utils/riffyPlayback');
 const lyrics = require('../utils/lyrics');
+const { setStablePlayerVolume } = require('../utils/musicAudio');
 
 const DIST = path.join(__dirname, 'web', 'dist');
 const DISCORD_API = 'https://discord.com/api/v10';
@@ -151,7 +152,8 @@ function listenersOf(guild, channelId) {
         }));
 }
 
-function snapshot(client, guild, userId) {
+function snapshot(client, guild, user) {
+    const userId = user.id;
     const player = client.riffy?.players?.get(guild.id);
     const botChannelId = guild.members.me?.voice?.channelId || player?.voiceChannel || null;
     const userChannelId = guild.voiceStates.cache.get(userId)?.channelId || null;
@@ -178,6 +180,7 @@ function snapshot(client, guild, userId) {
         loop: player?.loop || 'none',
         queue,
         queueLength: player ? player.queue.length : 0,
+        me: { id: user.id, name: user.username, avatar: imgProxy(avatarUrl(user.id, user.avatar)) },
         at: Date.now()
     };
 }
@@ -210,19 +213,42 @@ async function requesterOf(client, user) {
     };
 }
 
+/* Hasil pencarian terakhir per orang: lagu yang diklik langsung dipakai, tidak perlu dimuat ulang dari Lavalink. */
+const searchCache = new Map(); // userId -> { at, tracks: Map(uri -> track) }
+function cacheSearch(userId, tracks) {
+    if (searchCache.size > 200) searchCache.delete(searchCache.keys().next().value);
+    const map = new Map();
+    for (const t of tracks) if (t?.info?.uri) map.set(t.info.uri, t);
+    searchCache.set(userId, { at: Date.now(), tracks: map });
+}
+function cachedTrack(userId, uri) {
+    const hit = searchCache.get(userId);
+    if (!hit || Date.now() - hit.at > 15 * 60 * 1000) return null;
+    const t = hit.tracks.get(uri);
+    return t ? Object.assign(Object.create(Object.getPrototypeOf(t)), t) : null;
+}
+
 /* Tambahkan lagu (hasil pencarian atau playlist) ke antrean lalu mulai kalau sedang diam. */
 async function enqueue(client, guild, user, userChannelId, queries, { playNow = false } = {}) {
     // Panel 'now playing' dikirim ke chat teks voice channel itu sendiri (Activity tidak punya channel teks)
-    const player = await ensurePlayer(client, guild, userChannelId, userChannelId);
+    if (!nodeOnline(client)) throw Object.assign(new Error('Music server (Lavalink) is offline right now.'), { status: 503 });
     const requester = await requesterOf(client, user);
+    // Cari lagunya dulu; bot baru masuk voice kalau lagunya memang ketemu
     const tracks = [];
     for (const query of queries) {
+        const cached = cachedTrack(user.id, query);
+        if (cached) { tracks.push(cached); continue; }
         const result = await client.riffy.resolve({ query, requester });
-        if (!result?.tracks?.length) continue;
+        if (!result?.tracks?.length) {
+            console.warn(`[ACTIVITY] could not load "${query}": loadType=${result?.loadType} ${result?.exception?.message || ''}`);
+            continue;
+        }
         if (result.loadType === 'playlist') tracks.push(...result.tracks);
         else tracks.push(result.tracks[0]);
     }
-    if (!tracks.length) throw Object.assign(new Error('No tracks found.'), { status: 404 });
+    if (!tracks.length) throw Object.assign(new Error('Could not load that song. Try another one.'), { status: 404 });
+    const player = await ensurePlayer(client, guild, userChannelId, userChannelId);
+    setStablePlayerVolume(player);
     for (const track of tracks) {
         track.requester = requester;
         player.queue.add(track);
@@ -326,9 +352,7 @@ function mount(app, client) {
 
     api.get('/state', wrap(async (req, res) => {
         if (!needGuild(req, res)) return;
-        const out = snapshot(client, req.guild, req.user.id);
-        out.me = { id: req.user.id, name: req.user.username, avatar: imgProxy(avatarUrl(req.user.id, req.user.avatar)) };
-        res.json(out);
+        res.json(snapshot(client, req.guild, req.user));
     }));
 
     api.post('/control', wrap(async (req, res) => {
@@ -355,7 +379,7 @@ function mount(app, client) {
             default: return res.status(400).json({ error: 'Unknown action.' });
         }
         pushFeed(req.guild.id, { userId: req.user.id, username: req.user.username, avatar: imgProxy(avatarUrl(req.user.id, req.user.avatar)), action: String(action), title: null });
-        res.json(snapshot(client, req.guild, req.user.id));
+        res.json(snapshot(client, req.guild, req.user));
     }));
 
     api.get('/search', wrap(async (req, res) => {
@@ -363,8 +387,9 @@ function mount(app, client) {
         const q = clip(req.query.q, 150).trim();
         if (!q) return res.json({ tracks: [] });
         const result = await client.riffy.resolve({ query: q, requester: { id: req.user.id, username: req.user.username } });
-        const tracks = (result?.tracks || []).slice(0, 12).map((t) => publicTrack(plainTrack(t)));
-        res.json({ tracks });
+        const found = (result?.tracks || []).slice(0, 12);
+        cacheSearch(req.user.id, found);
+        res.json({ tracks: found.map((t) => publicTrack(plainTrack(t))) });
     }));
 
     // Putar / tambah ke antrean. body: { uri, playNow } atau { uris: [] }
@@ -378,7 +403,7 @@ function mount(app, client) {
             userId: req.user.id, username: req.user.username, avatar: imgProxy(avatarUrl(req.user.id, req.user.avatar)),
             action: 'queue', title: tracks.length === 1 ? tracks[0].info.title : `${tracks.length} songs`
         });
-        res.json({ added: tracks.length, state: snapshot(client, req.guild, req.user.id) });
+        res.json({ added: tracks.length, state: snapshot(client, req.guild, req.user) });
     }));
 
     api.get('/lyrics', wrap(async (req, res) => {
