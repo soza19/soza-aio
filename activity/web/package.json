@@ -1,0 +1,13 @@
+{
+  "name": "soza-activity-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Halaman Activity musik soza (dibangun saat deploy; tidak memengaruhi dependency bot)",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "@discord/embedded-app-sdk": "^2.4.0",
+    "esbuild": "^0.25.0"
+  }
+}
