@@ -16,5 +16,10 @@ esbuild.buildSync({
     outfile: path.join(dist, 'app.js')
 });
 fs.copyFileSync(path.join(__dirname, 'src', 'style.css'), path.join(dist, 'style.css'));
-fs.copyFileSync(path.join(__dirname, 'src', 'index.html'), path.join(dist, 'index.html'));
+// Tambahkan kode versi (hash isi file) ke alamat file, supaya perubahan baru tidak tertahan cache
+const hash = (file) => require('crypto').createHash('md5').update(fs.readFileSync(path.join(dist, file))).digest('hex').slice(0, 10);
+const html = fs.readFileSync(path.join(__dirname, 'src', 'index.html'), 'utf8')
+    .replace('/activity-assets/style.css', `/activity-assets/style.css?v=${hash('style.css')}`)
+    .replace('/activity-assets/app.js', `/activity-assets/app.js?v=${hash('app.js')}`);
+fs.writeFileSync(path.join(dist, 'index.html'), html);
 console.log('[activity] build ok');
