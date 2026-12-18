@@ -3,7 +3,9 @@ const path = require('path');
 const express = require("express");
 const app = express();
 const port = Number(process.env.PORT) || 8888;
-app.get('/', (req, res) => {
+app.get('/', (req, res, next) => {
+    // Activity musik dibuka Discord dengan parameter frame_id: diurus oleh activity/api.js
+    if (req.query.frame_id) return next();
     const imagePath = path.join(__dirname, 'index.html');
     res.sendFile(imagePath);
 });
@@ -13,3 +15,4 @@ app.get('/health', (req, res) => {
 app.listen(port, () => {
     console.log(`🔗 HTTP keep-alive server listening on port ${port}`);
 });
+module.exports = app;

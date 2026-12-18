@@ -60,7 +60,21 @@ module.exports = async (client, config, colors) => {
 
         // Keep public commands global. Creator-only commands use a guild scope
         // so they do not consume one of Discord's 100 global command slots.
-        await rest.put(globalRoute, { body: commands });
+        // Command "Launch" untuk Activity dibuat Discord sendiri saat Activities diaktifkan di Developer Portal.
+        // rest.put menimpa semua command, jadi command itu harus ikut dikirim supaya tidak terhapus.
+        const entryPoint = registeredCommands.find((c) => c.type === 4);
+        const body = entryPoint
+            ? [...commands, {
+                id: entryPoint.id,
+                name: entryPoint.name,
+                description: entryPoint.description,
+                type: 4,
+                handler: entryPoint.handler,
+                integration_types: entryPoint.integration_types,
+                contexts: entryPoint.contexts
+            }]
+            : commands;
+        await rest.put(globalRoute, { body });
         console.log(`${colors.green}[ LOADER ] Successfully loaded ${commands.length} global slash commands ✅${colors.reset}`);
 
         if (guildCommands.length && !guildId) {
