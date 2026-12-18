@@ -23,6 +23,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
+const VERSION = '2026-12-18.3'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -215,6 +216,7 @@ function renderMain() {
   } else if (S.tab === 'you') {
     const me = S.snap?.me;
     out.push(el('h2', {}, 'You'));
+    out.push(el('p', { class: 'sub' }, `Activity version ${VERSION}`));
     out.push(el('div', { class: 'me' }, el('img', { src: me?.avatar, alt: '' }), el('div', {}, el('b', {}, me?.name || ''), el('div', { class: 'sub', style: 'color:var(--dim)' }, S.snap?.channelName ? `Connected to #${S.snap.channelName}` : 'Not connected'))));
     out.push(el('div', { class: 'list', style: 'margin-top:12px' },
       el('div', { class: 'item' }, el('div', { class: 'meta' }, el('b', {}, 'Liked songs'), el('span', {}, `${S.data.liked.length}`))),
