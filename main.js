@@ -33,7 +33,13 @@ loadEvents(client);
 
 require('./handlers/security')(client);
 require('./handlers/applications')(client);
-require('./handlers/server');
+const httpApp = require('./handlers/server');
+try {
+    // Activity musik (mini web app di voice channel). Gagal di sini tidak boleh mematikan bot.
+    require('./activity/api').mount(httpApp, client);
+} catch (error) {
+    console.error('[ACTIVITY] failed to start:', error.message);
+}
 require('./handlers/economyScheduler')(client);
 require('./handlers/embedScheduler')(client);
 require('./handlers/embedBuilderModals')(client);
