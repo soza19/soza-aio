@@ -321,7 +321,8 @@ async function openLyrics() {
     lyricsTimer = setInterval(() => {
       if (!S.lyricsOpen) return clearInterval(lyricsTimer);
       const sn = S.snap; if (!sn) return;
-      const p = sn.position + (sn.paused ? 0 : Date.now() - S.lastSnapAt);
+      // +700 ms: baris tampil sedikit lebih awal (sama seperti lirik live di embed now playing)
+      const p = sn.position + (sn.paused ? 0 : Date.now() - S.lastSnapAt) + 700;
       let idx = -1;
       data.lines.forEach((l, i) => { if (l.time <= p) idx = i; });
       lines.forEach((n, i) => n.classList.toggle('cur', i === idx));
