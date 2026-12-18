@@ -234,7 +234,7 @@ async function fetchSpotifySyncedLyrics(title, artist) {
     return null;
 }
 
-async function fetchLyrics(title, artist = '', durationSeconds = null) {
+async function fetchLyricsOnce(title, artist = '', durationSeconds = null) {
     const lrcLib = await fetchLrcLib(title, artist, durationSeconds, false);
     if (lrcLib) return lrcLib;
 
@@ -244,7 +244,7 @@ async function fetchLyrics(title, artist = '', durationSeconds = null) {
     return fetchSomeRandomApi(title, artist);
 }
 
-async function fetchSyncedLyrics(title, artist = '', durationSeconds = null) {
+async function fetchSyncedLyricsOnce(title, artist = '', durationSeconds = null) {
     const lrcLib = await fetchLrcLib(title, artist, durationSeconds, true);
     if (lrcLib) return lrcLib;
 
@@ -256,6 +256,55 @@ async function fetchSyncedLyrics(title, artist = '', durationSeconds = null) {
 
     return fetchSpotifySyncedLyrics(title, artist);
 }
+
+// Lagu non-official (upload YouTube, cover, lyric video) sering berjudul "Artis - Lagu (Lyrics)"
+// dengan nama channel sebagai artis. Buat beberapa tebakan judul/artis supaya liriknya tetap ketemu.
+function titleCandidates(title = '', artist = '') {
+    const out = [];
+    const seen = new Set();
+    const add = (t, a) => {
+        t = String(t || '').replace(/\s+/g, ' ').trim();
+        a = String(a || '').replace(/\s+/g, ' ').trim();
+        if (!t) return;
+        const key = `${t.toLowerCase()}|${a.toLowerCase()}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({ title: t, artist: a });
+    };
+    add(title, artist);
+
+    const channel = String(artist || '')
+        .replace(/\s*-\s*Topic$/i, '')
+        .replace(/\b(VEVO|Official|Records?|Music|Channel|Entertainment|Lyrics?)\b/gi, '')
+        .replace(/\s+/g, ' ').trim();
+    const base = String(title || '')
+        .replace(/[\(\[\{【「『][^\)\]\}】」』]*[\)\]\}】」』]/g, ' ')
+        .replace(/\b(ft|feat|featuring)\.?\s.*$/i, ' ')
+        .replace(/\b(Official|Lyrics?|Lyric Video|Music Video|MV|Audio|Video|HD|4K|Visualizer)\b/gi, ' ')
+        .replace(/\s+/g, ' ').trim();
+
+    const parts = base.split(/\s+[-–—|:]\s+/).map((x) => x.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+        add(parts.slice(1).join(' '), parts[0]);
+        add(parts[0], parts.slice(1).join(' '));
+        add(parts.slice(1).join(' '), channel);
+    }
+    const quoted = String(title || '').match(/^(.+?)\s*["“'‘]([^"”'’]+)["”'’]/);
+    if (quoted) add(quoted[2], quoted[1]);
+    add(base, channel);
+    add(base, '');
+    return out.slice(0, 5);
+}
+
+async function firstFound(fn, title, artist, durationSeconds) {
+    for (const c of titleCandidates(title, artist)) {
+        const found = await fn(c.title, c.artist, durationSeconds).catch(() => null);
+        if (found) return found;
+    }
+    return null;
+}
+const fetchLyrics = (title, artist = '', durationSeconds = null) => firstFound(fetchLyricsOnce, title, artist, durationSeconds);
+const fetchSyncedLyrics = (title, artist = '', durationSeconds = null) => firstFound(fetchSyncedLyricsOnce, title, artist, durationSeconds);
 
 module.exports = {
     fetchLyrics,
