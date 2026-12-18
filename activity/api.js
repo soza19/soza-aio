@@ -541,15 +541,18 @@ function mount(app, client) {
     /* ----- halaman Activity ----- */
     const indexFile = path.join(DIST, 'index.html');
     const notBuilt = (res) => res.status(503).type('text').send('Activity is not built yet. Check the Railway build log for "activity".');
-    app.use('/activity-assets', express.static(DIST, { index: false, maxAge: '1h' }));
+    // Selalu cek versi terbaru (ETag), supaya hasil deploy baru langsung terpakai dan tidak tertahan cache 1 jam
+    const noCache = (res) => res.setHeader('Cache-Control', 'no-cache');
+    app.use('/activity-assets', express.static(DIST, { index: false, etag: true, setHeaders: noCache }));
+    const sendIndex = (res) => { noCache(res); return res.sendFile(indexFile); };
     // Discord membuka Activity di "/" dengan parameter frame_id; halaman biasa tetap seperti semula.
     app.use((req, res, next) => {
         if (req.method === 'GET' && req.path === '/' && req.query.frame_id) {
-            return fs.existsSync(indexFile) ? res.sendFile(indexFile) : notBuilt(res);
+            return fs.existsSync(indexFile) ? sendIndex(res) : notBuilt(res);
         }
         next();
     });
-    app.get('/activity', (req, res) => (fs.existsSync(indexFile) ? res.sendFile(indexFile) : notBuilt(res)));
+    app.get('/activity', (req, res) => (fs.existsSync(indexFile) ? sendIndex(res) : notBuilt(res)));
 
     /* ----- catat lagu yang diputar (popular, history, feed) ----- */
     const hook = () => {
