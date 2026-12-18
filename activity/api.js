@@ -199,6 +199,13 @@ function snapshot(client, guild, user) {
         loop: player?.loop || 'none',
         queue,
         queueLength: player ? player.queue.length : 0,
+        info: {
+            ping: Number.isFinite(player?.ping) && player.ping >= 0 ? player.ping : (Number.isFinite(client.ws?.ping) ? Math.round(client.ws.ping) : null),
+            region: channel?.rtcRegion || 'Automatic',
+            shard: guild.shardId ?? 0,
+            node: player?.node?.name || player?.node?.options?.name || 'Lavalink',
+            guildId: guild.id
+        },
         me: { id: user.id, name: user.username, avatar: imgProxy(avatarUrl(user.id, user.avatar)) },
         at: Date.now()
     };
@@ -395,6 +402,24 @@ function mount(app, client) {
                 break;
             }
             case 'clear': player.queue.length = 0; break;
+            case 'recreate': {
+                // Buat ulang player (memperbaiki suara patah-patah): lagu sekarang, antrean, dan posisi dipertahankan
+                const current = player.current;
+                const rest = [...player.queue];
+                const pos = Math.round(estimatePosition(req.guild.id, player));
+                const voiceChannel = player.voiceChannel;
+                const textChannel = player.textChannel;
+                const wasPaused = player.paused;
+                player.__voiceStayRecoveryDestroy = true;
+                try { await player.destroy().catch(() => {}); } finally { player.__voiceStayRecoveryDestroy = false; }
+                const fresh = await client.riffy.createConnection({ guildId: req.guild.id, voiceChannel, textChannel, deaf: true });
+                setStablePlayerVolume(fresh);
+                if (current) fresh.queue.add(current);
+                for (const t of rest) fresh.queue.add(t);
+                await startRiffyPlayerIfIdle(fresh);
+                if (current && pos > 5000) setTimeout(() => { try { fresh.seek(pos); if (wasPaused) fresh.pause(true); } catch { /* abaikan */ } }, 1500);
+                break;
+            }
             default: return res.status(400).json({ error: 'Unknown action.' });
         }
         pushFeed(req.guild.id, { userId: req.user.id, username: req.user.username, avatar: imgProxy(avatarUrl(req.user.id, req.user.avatar)), action: String(action), title: null });
