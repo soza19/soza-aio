@@ -284,3 +284,4 @@ p.sub { margin: 0 0 12px; color: var(--dim); }
 .trans .bigplay .emo { margin: auto; }
 .np .play { overflow: hidden; }
 .player { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+.emo.flip { transform: scaleX(-1); }

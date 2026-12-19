@@ -31,7 +31,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-19.2'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-19.3'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -458,8 +458,8 @@ function renderPlayer() {
   const loopOn = sn.loop && sn.loop !== 'none';
   const tr = el('div', { class: 'trans' },
     el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Shuffle', onclick: () => control('shuffle'), html: emo('shuffle', 28) }),
-    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Restart', onclick: () => control('seek', 0), html: svg('rew') }),
-    el('button', { class: `bigplay${ok ? '' : ' dis'}`, 'aria-label': 'Play/Pause', onclick: () => control(sn.paused ? 'resume' : 'pause'), html: sn.paused || !c ? emo('resume', 60) : emo('pause', 60) }),
+    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Restart', onclick: () => control('seek', 0), html: emo('skip', 30).replace('class="emo"', 'class="emo flip"') }),
+    el('button', { class: `bigplay${ok ? '' : ' dis'}`, 'aria-label': 'Play/Pause', onclick: () => control(sn.paused ? 'resume' : 'pause'), html: sn.paused || !c ? emo('resume', 42) : emo('pause', 42) }),
     el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Next', onclick: () => control('skip'), html: emo('skip', 30) }),
     el('button', { class: `t${loopOn ? ' on' : ''}${canControl() ? '' : ' dis'}`, 'aria-label': 'Loop', onclick: () => control('loop', sn.loop === 'none' ? 'queue' : sn.loop === 'queue' ? 'track' : 'none'), html: emo('loop', 28) + (sn.loop === 'track' ? '<small>1</small>' : '') }));
   const vinp = el('input', { type: 'range', min: 0, max: 100, value: 0, class: canControl() ? '' : 'dis', oninput: (e) => e.target.style.setProperty('--p', `${e.target.value}%`), onchange: (e) => canControl() && control('volume', Number(e.target.value)) });
