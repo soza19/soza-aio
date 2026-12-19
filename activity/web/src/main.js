@@ -45,7 +45,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-19.8'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-19.9'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -119,8 +119,9 @@ async function control(action, value) {
   if (snap) { setSnap(snap, Date.now() - t0); renderDock(); renderTop(); if (S.player) renderPlayer(); if (S.tab === 'home') renderMain(); }
 }
 async function playTracks(tracks, playNow) {
+  const playing = Boolean(S.snap?.current);
   const res = await safe(() => api('/play', { method: 'POST', body: { uris: tracks.map((t) => t.uri), tracks: tracks.map((t) => ({ uri: t.uri, title: t.title, author: t.author })), playNow } }));
-  if (res) { setSnap(res.state); toast(res.added > 1 ? `Added ${res.added} songs` : (playNow ? 'Playing now' : 'Added to queue')); renderAll(); }
+  if (res) { setSnap(res.state); toast(res.added > 1 ? `Added ${res.added} songs` : (playing ? 'Added to queue' : 'Playing now')); renderAll(); }
 }
 async function toggleLike(track) {
   const res = await safe(() => api('/like', { method: 'POST', body: { track } }));
