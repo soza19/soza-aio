@@ -31,7 +31,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-19.3'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-19.4'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -91,10 +91,12 @@ const canControl = () => S.snap?.canControl && S.snap?.nodeOnline;
 /* ---------- aksi ---------- */
 // Pakai posisi lama kalau selisihnya kecil, supaya lirik tidak maju-mundur tiap polling
 function setSnap(sn) {
+  if (S.snap?.at && sn?.at && sn.at < S.snap.at) return false; // respons lama (terlambat tiba) tidak boleh menimpa yang lebih baru
   const old = S.snap, was = old && !old.paused && old.current ? curPos() : null;
   S.snap = sn;
   if (was != null && !sn.paused && sn.current?.uri === old.current.uri && Math.abs(sn.position - was) < 700) sn.position = Math.round(was);
   S.lastSnapAt = Date.now();
+  return true;
 }
 async function control(action, value) {
   const snap = await safe(() => api('/control', { method: 'POST', body: { action, value } }));
@@ -246,7 +248,7 @@ function renderMain() {
   } else if (S.tab === 'you') {
     const me = S.snap?.me;
     out.push(el('h2', {}, 'You'));
-    out.push(el('p', { class: 'sub' }, `Activity version ${VERSION}`));
+    out.push(el('p', { class: 'sub' }, `Activity version ${VERSION} · server ${S.snap?.v || 'old'}`));
     out.push(el('div', { class: 'me' }, el('img', { src: me?.avatar, alt: '' }), el('div', {}, el('b', {}, me?.name || ''), el('div', { class: 'sub', style: 'color:var(--dim)' }, S.snap?.channelName ? `Connected to #${S.snap.channelName}` : 'Not connected'))));
     out.push(el('div', { class: 'list', style: 'margin-top:12px' },
       el('div', { class: 'item' }, el('div', { class: 'meta' }, el('b', {}, 'Liked songs'), el('span', {}, `${S.data.liked.length}`))),
@@ -280,6 +282,7 @@ function renderDock() {
   tickProgress();
 }
 
+const LYRIC_LEAD_MS = 0; // suara baru terdengar ~0,3 dtk setelah posisi server; tanpa jeda edit pesan seperti embed, jadi tidak perlu dimajukan
 const curPos = () => { const c = cur(), sn = S.snap; return c && sn ? Math.min(c.length || 0, sn.position + (sn.paused ? 0 : Date.now() - S.lastSnapAt)) : 0; };
 function setRange(inp, val, max) { inp.value = val; inp.style.setProperty('--p', `${max ? Math.min(100, (val / max) * 100) : 0}%`); }
 function tickProgress() {
@@ -416,7 +419,7 @@ async function loadLyrics() {
 function syncLyrics(p) {
   const L = S.lyr;
   if (!L?.els || L.uri !== cur()?.uri) return;
-  const pp = p + 700; // baris tampil sedikit lebih awal, sama seperti lirik live di embed now playing
+  const pp = p + LYRIC_LEAD_MS;
   let idx = -1;
   for (let i = 0; i < L.lines.length; i++) if (L.lines[i].time <= pp) idx = i;
   if (idx === L.idx) return;
@@ -493,7 +496,7 @@ async function poll() {
   const sn = await api('/state').catch(() => null);
   if (!sn) return;
   const before = JSON.stringify([S.snap?.current?.uri, S.snap?.queueLength, S.snap?.paused, S.snap?.connected, S.snap?.listeners?.length, S.snap?.loop, S.snap?.nodeOnline, S.snap?.canControl, S.snap?.volume]);
-  setSnap(sn);
+  if (!setSnap(sn)) return;
   const after = JSON.stringify([sn.current?.uri, sn.queueLength, sn.paused, sn.connected, sn.listeners?.length, sn.loop, sn.nodeOnline, sn.canControl, sn.volume]);
   if (before !== after) {
     if (S.tab === 'home' && !S.query) renderMain();
@@ -541,7 +544,7 @@ async function boot() {
   await Promise.all([loadMe(), loadExtras()]);
   renderAll();
   setInterval(poll, 2500);
-  setInterval(tickProgress, 500);
+  setInterval(tickProgress, 250);
   setInterval(() => { if (!document.hidden && S.tab === 'home') loadExtras(); }, 30000);
 }
 boot();
