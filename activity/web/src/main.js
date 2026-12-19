@@ -22,13 +22,16 @@ const ICON = {
   ffw: '<path d="M13 5l9 7-9 7z"/><path d="M3 5l9 7-9 7z"/>',
   vlow: '<path d="M11 5L6 9H3v6h3l5 4z"/>'
 };
+// Emoji custom yang sama dengan tombol panel musik di bot
+const EMOJI = { vdown: '1559504542037573662', resume: '1559504547079127050', pause: '1559504549394382920', skip: '1559504551608983643', loop: '1559504557917216878', shuffle: '1559504559838339073', stop: '1559504562187145237', lyrics: '1559504556017324112' };
+const emo = (name, size = 24) => `<img class="emo" style="width:${size}px;height:${size}px" alt="" src="/api/img?u=${encodeURIComponent(`https://cdn.discordapp.com/emojis/${EMOJI[name]}.png?size=96`)}">`;
 const svg = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24">${ICON[name]}</svg>`;
 const PLAY = '<svg class="fill" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>';
 const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-18.5'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-19.2'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -86,13 +89,20 @@ const cur = () => S.snap?.current;
 const canControl = () => S.snap?.canControl && S.snap?.nodeOnline;
 
 /* ---------- aksi ---------- */
+// Pakai posisi lama kalau selisihnya kecil, supaya lirik tidak maju-mundur tiap polling
+function setSnap(sn) {
+  const old = S.snap, was = old && !old.paused && old.current ? curPos() : null;
+  S.snap = sn;
+  if (was != null && !sn.paused && sn.current?.uri === old.current.uri && Math.abs(sn.position - was) < 700) sn.position = Math.round(was);
+  S.lastSnapAt = Date.now();
+}
 async function control(action, value) {
   const snap = await safe(() => api('/control', { method: 'POST', body: { action, value } }));
-  if (snap) { S.snap = snap; S.lastSnapAt = Date.now(); renderDock(); renderTop(); if (S.player) renderPlayer(); if (S.tab === 'home') renderMain(); }
+  if (snap) { setSnap(snap); renderDock(); renderTop(); if (S.player) renderPlayer(); if (S.tab === 'home') renderMain(); }
 }
 async function playTracks(tracks, playNow) {
   const res = await safe(() => api('/play', { method: 'POST', body: { uris: tracks.map((t) => t.uri), playNow } }));
-  if (res) { S.snap = res.state; S.lastSnapAt = Date.now(); toast(res.added > 1 ? `Added ${res.added} songs` : (playNow ? 'Playing now' : 'Added to queue')); renderAll(); }
+  if (res) { setSnap(res.state); toast(res.added > 1 ? `Added ${res.added} songs` : (playNow ? 'Playing now' : 'Added to queue')); renderAll(); }
 }
 async function toggleLike(track) {
   const res = await safe(() => api('/like', { method: 'POST', body: { track } }));
@@ -447,14 +457,14 @@ function renderPlayer() {
   const prog = el('div', { class: 'prog' }, seek, el('div', { class: 'tm' }, el('span', { id: 'pos' }, '0:00'), el('span', { id: 'rem' }, c?.length ? `-${fmt(c.length)}` : '0:00')));
   const loopOn = sn.loop && sn.loop !== 'none';
   const tr = el('div', { class: 'trans' },
-    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Shuffle', onclick: () => control('shuffle'), html: svg('shuffle') }),
+    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Shuffle', onclick: () => control('shuffle'), html: emo('shuffle', 28) }),
     el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Restart', onclick: () => control('seek', 0), html: svg('rew') }),
-    el('button', { class: `bigplay${ok ? '' : ' dis'}`, 'aria-label': 'Play/Pause', onclick: () => control(sn.paused ? 'resume' : 'pause'), html: sn.paused || !c ? PLAY : PAUSE }),
-    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Next', onclick: () => control('skip'), html: svg('ffw') }),
-    el('button', { class: `t${loopOn ? ' on' : ''}${canControl() ? '' : ' dis'}`, 'aria-label': 'Loop', onclick: () => control('loop', sn.loop === 'none' ? 'queue' : sn.loop === 'queue' ? 'track' : 'none'), html: svg('loop') + (sn.loop === 'track' ? '<small>1</small>' : '') }));
+    el('button', { class: `bigplay${ok ? '' : ' dis'}`, 'aria-label': 'Play/Pause', onclick: () => control(sn.paused ? 'resume' : 'pause'), html: sn.paused || !c ? emo('resume', 60) : emo('pause', 60) }),
+    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Next', onclick: () => control('skip'), html: emo('skip', 30) }),
+    el('button', { class: `t${loopOn ? ' on' : ''}${canControl() ? '' : ' dis'}`, 'aria-label': 'Loop', onclick: () => control('loop', sn.loop === 'none' ? 'queue' : sn.loop === 'queue' ? 'track' : 'none'), html: emo('loop', 28) + (sn.loop === 'track' ? '<small>1</small>' : '') }));
   const vinp = el('input', { type: 'range', min: 0, max: 100, value: 0, class: canControl() ? '' : 'dis', oninput: (e) => e.target.style.setProperty('--p', `${e.target.value}%`), onchange: (e) => canControl() && control('volume', Number(e.target.value)) });
   setRange(vinp, sn.volume ?? 100, 100);
-  const vol = S.player === 'player' ? el('div', { class: 'pvol' }, el('span', { html: svg('vlow') }), vinp, el('span', { html: svg('vol') })) : null;
+  const vol = el('div', { class: 'pvol' }, el('span', { html: svg('vlow') }), vinp, el('span', { html: svg('vol') }));
 
   box.replaceChildren(head, body, el('div', { class: 'pfoot' }, prog, tr, vol));
   tickProgress();
@@ -483,7 +493,7 @@ async function poll() {
   const sn = await api('/state').catch(() => null);
   if (!sn) return;
   const before = JSON.stringify([S.snap?.current?.uri, S.snap?.queueLength, S.snap?.paused, S.snap?.connected, S.snap?.listeners?.length, S.snap?.loop, S.snap?.nodeOnline, S.snap?.canControl, S.snap?.volume]);
-  S.snap = sn; S.lastSnapAt = Date.now();
+  setSnap(sn);
   const after = JSON.stringify([sn.current?.uri, sn.queueLength, sn.paused, sn.connected, sn.listeners?.length, sn.loop, sn.nodeOnline, sn.canControl, sn.volume]);
   if (before !== after) {
     if (S.tab === 'home' && !S.query) renderMain();

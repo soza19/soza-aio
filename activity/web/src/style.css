@@ -279,3 +279,8 @@ p.sub { margin: 0 0 12px; color: var(--dim); }
 .trans .bigplay svg { width: 56px; height: 56px; }
 .pvol { margin-top: 24px; }
 .player input[type=range] { height: 7px; }
+.emo { display: block; object-fit: contain; }
+.ibtn .emo { margin: auto; }
+.trans .bigplay .emo { margin: auto; }
+.np .play { overflow: hidden; }
+.player { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
