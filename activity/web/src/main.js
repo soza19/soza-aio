@@ -45,7 +45,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-19.7'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-19.8'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -199,7 +199,8 @@ function renderResults() {
   const sr = document.querySelector('.search')?.getBoundingClientRect();
   const dk = document.getElementById('dock');
   if (sr) box.style.top = `${sr.bottom + 8}px`;
-  box.style.maxHeight = `${Math.max(160, window.innerHeight - (sr ? sr.bottom + 8 : 120) - (dk?.offsetHeight || 150) - 14)}px`;
+  const dkH = isWide() ? (document.querySelector('.np')?.offsetHeight || 80) + 26 : (dk?.offsetHeight || 150);
+  box.style.maxHeight = `${Math.max(160, window.innerHeight - (sr ? sr.bottom + 8 : 120) - dkH - 14)}px`;
   box.replaceChildren(...(S.searching ? [el('div', { class: 'rempty' }, 'Searching…')]
     : !S.results?.length ? [el('div', { class: 'rempty' }, el('b', {}, 'No results'), 'Try different words or add the artist name.')]
       : S.results.map(resultRow)));
@@ -278,13 +279,25 @@ function renderMain() {
 const describeFeed = (f) => ({ queue: `added ${f.title || 'a song'} to the queue`, pause: 'paused the music', resume: 'resumed the music', skip: 'skipped a song', stop: 'stopped the music', shuffle: 'shuffled the queue', loop: 'changed loop mode', volume: 'changed the volume', clear: 'cleared the queue', remove: 'removed a song' }[f.action] || f.action);
 const shuffled = (list) => [...list].sort(() => Math.random() - 0.5);
 
+function wideNp(sn, c, liked, vinyl) {
+  const ok = canControl() && c;
+  return el('div', { class: 'np wide' },
+    el('div', { class: 'nl' },
+      el('button', { class: 'open', 'aria-label': 'Open player', onclick: () => openPlayer('player') },
+        el('div', { class: 'art', style: bg(c?.artwork), html: c?.artwork ? '' : vinyl }),
+        el('div', { class: 'meta' }, titleEl(c ? c.title : 'No track playing'), el('span', {}, c ? c.author : 'Add a song to get started'))),
+      el('button', { class: `sm${liked ? ' on' : ''}`, 'aria-label': 'Like', onclick: () => (c ? toggleLike(c) : toast('Nothing is playing yet.')), html: liked ? HEART_FILL : svg('heart') }),
+      el('button', { class: 'sm', 'aria-label': 'Add to playlist', onclick: () => (c ? openPlaylistPicker(c) : toast('Nothing is playing yet.')), html: svg('plus') })),
+    el('div', { class: 'nc' }, transEl(sn, c, ok, false), progEl(c, ok, true)),
+    el('div', { class: 'nr' }, volEl(sn, 'pvol')));
+}
 function renderDock() {
   const box = document.getElementById('dock');
   if (!box) return;
   const sn = S.snap, c = cur();
   const liked = c && isLiked(c.uri);
   const vinyl = '<svg class="fill" viewBox="0 0 24 24" style="width:26px;height:26px;color:var(--dim)"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="#0a0e14"/></svg>';
-  const np = el('div', { class: 'np' },
+  const np = isWide() ? wideNp(sn || {}, c, liked, vinyl) : el('div', { class: 'np' },
     el('div', { class: 'r1' },
       el('button', { class: 'open', 'aria-label': 'Open player', onclick: () => openPlayer('player') },
         el('div', { class: 'art', style: bg(c?.artwork), html: c?.artwork ? '' : vinyl }),
@@ -309,14 +322,10 @@ function tickProgress() {
   if (!c) { if (mf) mf.style.width = '0'; return; }
   const p = curPos();
   if (mf) mf.style.width = `${c.length ? (p / c.length) * 100 : 0}%`;
-  const seek = document.getElementById('seek');
-  if (seek && document.activeElement !== seek) {
-    setRange(seek, p, c.length);
-    const pos = document.getElementById('pos'), rem = document.getElementById('rem');
-    if (pos) pos.textContent = fmt(p);
-    if (rem) rem.textContent = `-${fmt(Math.max(0, c.length - p))}`;
-  }
-  if (S.player === 'lyrics') syncLyrics(p);
+  document.querySelectorAll('input.seek').forEach((seek) => { if (document.activeElement !== seek) setRange(seek, p, c.length); });
+  document.querySelectorAll('.pos').forEach((n) => { n.textContent = fmt(p); });
+  document.querySelectorAll('.rem').forEach((n) => { n.textContent = `-${fmt(Math.max(0, c.length - p))}`; });
+  if (S.player) syncLyrics(p);
 }
 
 /* ---------- sheet / modal ---------- */
@@ -472,47 +481,74 @@ function syncLyrics(p) {
   if (first) { cancelAnimationFrame(lyrScroll); sc.scrollTop = to; } else smoothScrollTo(sc, to);
 }
 
+const isWide = () => window.matchMedia('(min-width: 760px)').matches;
+
+function progEl(c, ok, inline) {
+  const seek = el('input', { class: `seek${ok && c?.length ? '' : ' dis'}`, type: 'range', min: 0, max: c?.length || 1, step: 1000, value: 0, onchange: (e) => ok && control('seek', Number(e.target.value)) });
+  const pos = el('span', { class: 'pos' }, '0:00');
+  const rem = el('span', { class: 'rem' }, c?.length ? `-${fmt(c.length)}` : '0:00');
+  return inline ? el('div', { class: 'prog inline' }, pos, seek, rem) : el('div', { class: 'prog' }, seek, el('div', { class: 'tm' }, pos, rem));
+}
+function transEl(sn, c, ok, big = true) {
+  const z = big ? { s: 28, k: 30, p: 42, l: 28 } : { s: 18, k: 20, p: 30, l: 18 };
+  const loopOn = sn.loop && sn.loop !== 'none';
+  return el('div', { class: `trans${big ? '' : ' mini'}` },
+    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Shuffle', onclick: () => control('shuffle'), html: emo('shuffle', z.s) }),
+    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Restart', onclick: () => control('seek', 0), html: emo('skip', z.k).replace('class="emo"', 'class="emo flip"') }),
+    el('button', { class: `bigplay${ok ? '' : ' dis'}`, 'aria-label': 'Play/Pause', onclick: () => control(sn.paused ? 'resume' : 'pause'), html: sn.paused || !c ? emo('resume', z.p) : emo('pause', z.p) }),
+    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Next', onclick: () => control('skip'), html: emo('skip', z.k) }),
+    el('button', { class: `t${loopOn ? ' on' : ''}${canControl() ? '' : ' dis'}`, 'aria-label': 'Loop', onclick: () => control('loop', sn.loop === 'none' ? 'queue' : sn.loop === 'queue' ? 'track' : 'none'), html: emo('loop', z.l) + (sn.loop === 'track' ? '<small>1</small>' : '') }));
+}
+function volEl(sn, cls = 'pvol') {
+  const vinp = el('input', { type: 'range', min: 0, max: 100, value: 0, class: canControl() ? '' : 'dis', oninput: (e) => e.target.style.setProperty('--p', `${e.target.value}%`), onchange: (e) => canControl() && control('volume', Number(e.target.value)) });
+  setRange(vinp, sn.volume ?? 100, 100);
+  return el('div', { class: cls }, el('span', { html: svg('vlow') }), vinp, el('span', { html: svg('vol') }));
+}
+
 function renderPlayer() {
   const box = document.getElementById('player');
   if (!box || !S.player) return;
   const sn = S.snap || {}, c = cur();
   const liked = c && isLiked(c.uri);
   const ok = canControl() && c;
+  const wide = isWide();
+  box.classList.toggle('wide', wide);
   sampleTint(c);
   box.style.setProperty('--tint', (c && S.tints[c.uri]) || '#1f4468');
-  const seg = el('div', { class: 'seg' },
-    ['player', 'lyrics'].map((id) => el('button', { class: S.player === id ? 'on' : '', onclick: () => { S.player = id; if (S.lyr) S.lyr.idx = -2; renderPlayer(); } }, id === 'player' ? 'Player' : 'Lyrics')));
-  const head = el('div', { class: 'phd' }, el('i'), seg, el('button', { class: 'x', 'aria-label': 'Close', onclick: closePlayer, html: svg('more') }));
+  const xbtn = el('button', { class: 'x', 'aria-label': 'Close', onclick: closePlayer, html: svg('more') });
 
   const meta = el('div', { class: 'meta' }, titleEl(c ? c.title : 'No track playing'), el('span', {}, c ? c.author : 'Add a song to get started'));
   const heart = el('button', { class: `sm${liked ? ' on' : ''}`, 'aria-label': 'Like', onclick: () => (c ? toggleLike(c) : toast('Nothing is playing yet.')), html: liked ? HEART_FILL : svg('heart') });
   const addpl = el('button', { class: 'sm', 'aria-label': 'Add to playlist', onclick: () => (c ? openPlaylistPicker(c) : toast('Nothing is playing yet.')), html: svg('plus') });
+  const lyricsBox = () => el('div', { class: 'lscroll' }, c && S.lyr?.uri === c.uri ? S.lyr.box : el('div', { class: 'lyrics' }, el('div', { class: 'ln msg' }, c ? 'Loading lyrics…' : 'Nothing is playing.')));
 
+  if (wide) {
+    // Layar lebar / landscape / desktop: pemutar di kiri, lirik besar di kanan (seperti Diva)
+    const left = el('div', { class: 'pcol' },
+      el('div', { class: 'bigart', style: bg(c?.artwork), html: c?.artwork ? '' : VINYL }),
+      el('div', { class: 'ptm' }, meta, addpl, heart),
+      el('div', { class: 'pfoot' }, progEl(c, ok), transEl(sn, c, ok), volEl(sn)));
+    box.replaceChildren(el('div', { class: 'phd' }, xbtn), el('div', { class: 'pwide' }, left, lyricsBox()));
+    armMarquee();
+    tickProgress();
+    loadLyrics();
+    return;
+  }
+
+  const seg = el('div', { class: 'seg' },
+    ['player', 'lyrics'].map((id) => el('button', { class: S.player === id ? 'on' : '', onclick: () => { S.player = id; if (S.lyr) S.lyr.idx = -2; renderPlayer(); } }, id === 'player' ? 'Player' : 'Lyrics')));
+  const head = el('div', { class: 'phd' }, el('i'), seg, xbtn);
   let body;
   if (S.player === 'lyrics') {
     body = el('div', { class: 'pbody lyr' },
       el('div', { class: 'lmini' }, el('div', { class: 'art', style: bg(c?.artwork) }), meta, addpl, heart),
-      el('div', { class: 'lscroll' }, c && S.lyr?.uri === c.uri ? S.lyr.box : el('div', { class: 'lyrics' }, el('div', { class: 'ln msg' }, c ? 'Loading lyrics…' : 'Nothing is playing.'))));
+      lyricsBox());
   } else {
     body = el('div', { class: 'pbody' },
       el('div', { class: 'bigart', style: bg(c?.artwork), html: c?.artwork ? '' : VINYL }),
       el('div', { class: 'ptm' }, meta, addpl, heart));
   }
-
-  const seek = el('input', { id: 'seek', type: 'range', min: 0, max: c?.length || 1, step: 1000, value: 0, class: ok && c.length ? '' : 'dis', onchange: (e) => ok && control('seek', Number(e.target.value)) });
-  const prog = el('div', { class: 'prog' }, seek, el('div', { class: 'tm' }, el('span', { id: 'pos' }, '0:00'), el('span', { id: 'rem' }, c?.length ? `-${fmt(c.length)}` : '0:00')));
-  const loopOn = sn.loop && sn.loop !== 'none';
-  const tr = el('div', { class: 'trans' },
-    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Shuffle', onclick: () => control('shuffle'), html: emo('shuffle', 28) }),
-    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Restart', onclick: () => control('seek', 0), html: emo('skip', 30).replace('class="emo"', 'class="emo flip"') }),
-    el('button', { class: `bigplay${ok ? '' : ' dis'}`, 'aria-label': 'Play/Pause', onclick: () => control(sn.paused ? 'resume' : 'pause'), html: sn.paused || !c ? emo('resume', 42) : emo('pause', 42) }),
-    el('button', { class: `t${ok ? '' : ' dis'}`, 'aria-label': 'Next', onclick: () => control('skip'), html: emo('skip', 30) }),
-    el('button', { class: `t${loopOn ? ' on' : ''}${canControl() ? '' : ' dis'}`, 'aria-label': 'Loop', onclick: () => control('loop', sn.loop === 'none' ? 'queue' : sn.loop === 'queue' ? 'track' : 'none'), html: emo('loop', 28) + (sn.loop === 'track' ? '<small>1</small>' : '') }));
-  const vinp = el('input', { type: 'range', min: 0, max: 100, value: 0, class: canControl() ? '' : 'dis', oninput: (e) => e.target.style.setProperty('--p', `${e.target.value}%`), onchange: (e) => canControl() && control('volume', Number(e.target.value)) });
-  setRange(vinp, sn.volume ?? 100, 100);
-  const vol = el('div', { class: 'pvol' }, el('span', { html: svg('vlow') }), vinp, el('span', { html: svg('vol') }));
-
-  box.replaceChildren(head, body, el('div', { class: 'pfoot' }, prog, tr, vol));
+  box.replaceChildren(head, body, el('div', { class: 'pfoot' }, progEl(c, ok), transEl(sn, c, ok), volEl(sn)));
   armMarquee();
   tickProgress();
   if (S.player === 'lyrics') loadLyrics();
@@ -593,4 +629,5 @@ async function boot() {
   setInterval(tickProgress, 250);
   setInterval(() => { if (!document.hidden && S.tab === 'home') loadExtras(); }, 30000);
 }
+try { window.matchMedia('(min-width: 760px)').addEventListener('change', () => { if (document.getElementById('dock')) renderAll(); }); } catch { /* browser lama */ }
 boot();
