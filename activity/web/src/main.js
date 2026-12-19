@@ -25,13 +25,27 @@ const ICON = {
 // Emoji custom yang sama dengan tombol panel musik di bot
 const EMOJI = { vdown: '1559504542037573662', resume: '1559504547079127050', pause: '1559504549394382920', skip: '1559504551608983643', loop: '1559504557917216878', shuffle: '1559504559838339073', stop: '1559504562187145237', lyrics: '1559504556017324112' };
 const emo = (name, size = 24) => `<img class="emo" style="width:${size}px;height:${size}px" alt="" src="/api/img?u=${encodeURIComponent(`https://cdn.discordapp.com/emojis/${EMOJI[name]}.png?size=96`)}">`;
+// Judul panjang berjalan pelan (marquee) seperti Diva
+const titleEl = (text) => el('b', { class: 'mq', 'data-t': text }, el('span', {}, text));
+function armMarquee() {
+  requestAnimationFrame(() => document.querySelectorAll('.mq').forEach((b) => {
+    const sp = b.firstElementChild, t = b.dataset.t || '';
+    if (!sp || b.classList.contains('run')) return;
+    if (sp.scrollWidth <= b.clientWidth + 2) return;
+    const gap = '\u2003\u2003\u2003';
+    sp.textContent = (t + gap).repeat(2);
+    const half = sp.scrollWidth / 2;
+    b.style.setProperty('--dur', `${Math.max(6, half / 38)}s`);
+    b.classList.add('run');
+  }));
+}
 const svg = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24">${ICON[name]}</svg>`;
 const PLAY = '<svg class="fill" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>';
 const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-19.5'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-19.7'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -105,7 +119,7 @@ async function control(action, value) {
   if (snap) { setSnap(snap, Date.now() - t0); renderDock(); renderTop(); if (S.player) renderPlayer(); if (S.tab === 'home') renderMain(); }
 }
 async function playTracks(tracks, playNow) {
-  const res = await safe(() => api('/play', { method: 'POST', body: { uris: tracks.map((t) => t.uri), playNow } }));
+  const res = await safe(() => api('/play', { method: 'POST', body: { uris: tracks.map((t) => t.uri), tracks: tracks.map((t) => ({ uri: t.uri, title: t.title, author: t.author })), playNow } }));
   if (res) { setSnap(res.state); toast(res.added > 1 ? `Added ${res.added} songs` : (playNow ? 'Playing now' : 'Added to queue')); renderAll(); }
 }
 async function toggleLike(track) {
@@ -204,7 +218,7 @@ function renderMain() {
   if (S.tab === 'home') {
     out.push(el('h2', {}, 'Recommended for you', el('small', {}, S.recs.length ? `${S.recs.length} tracks` : '')));
     if (!S.recs.length) out.push(empty('Nothing here yet', 'Songs played in this server will show up here.'));
-    else out.push(el('div', { class: 'carousel' }, S.recs.map((t) => el('button', { class: 'card', onclick: () => playTracks([t], false) },
+    else out.push(el('div', { class: 'carousel' }, S.recs.map((t) => el('button', { class: 'card', onclick: () => playTracks([t], true) },
       el('div', { class: 'art', style: bg(t.artwork) }, el('i', { html: PLAY.replace('class="fill"', 'class="fill" style="width:16px;height:16px"') })),
       el('b', {}, t.title), el('span', {}, t.author), el('span', {}, 'Popular in this server')))));
     out.push(el('h2', {}, 'Up next', el('small', {}, sn?.queueLength ? `${sn.queueLength} tracks` : '')));
@@ -259,6 +273,7 @@ function renderMain() {
   }
   box.replaceChildren(...out);
   box.scrollTop = top;
+  if (S.enter) { S.enter = false; box.classList.remove('enter'); void box.offsetWidth; box.classList.add('enter'); }
 }
 const describeFeed = (f) => ({ queue: `added ${f.title || 'a song'} to the queue`, pause: 'paused the music', resume: 'resumed the music', skip: 'skipped a song', stop: 'stopped the music', shuffle: 'shuffled the queue', loop: 'changed loop mode', volume: 'changed the volume', clear: 'cleared the queue', remove: 'removed a song' }[f.action] || f.action);
 const shuffled = (list) => [...list].sort(() => Math.random() - 0.5);
@@ -273,18 +288,19 @@ function renderDock() {
     el('div', { class: 'r1' },
       el('button', { class: 'open', 'aria-label': 'Open player', onclick: () => openPlayer('player') },
         el('div', { class: 'art', style: bg(c?.artwork), html: c?.artwork ? '' : vinyl }),
-        el('div', { class: 'meta' }, el('b', {}, c ? c.title : 'No track playing'), el('span', {}, c ? c.author : 'Add a song to get started'))),
+        el('div', { class: 'meta' }, titleEl(c ? c.title : 'No track playing'), el('span', {}, c ? c.author : 'Add a song to get started'))),
       el('button', { class: `sm${liked ? ' on' : ''}`, 'aria-label': 'Like', onclick: () => (c ? toggleLike(c) : toast('Nothing is playing yet.')), html: liked ? HEART_FILL : svg('heart') }),
       el('button', { class: `play${canControl() && c ? '' : ' dis'}`, 'aria-label': 'Play/Pause', onclick: () => control(sn.paused ? 'resume' : 'pause'), html: sn?.paused || !c ? PLAY : PAUSE }),
       el('button', { class: `sm${canControl() && c ? '' : ' dis'}`, 'aria-label': 'Skip', onclick: () => control('skip'), html: svg('next') })),
     el('div', { class: 'mbar' }, el('i', { id: 'mfill' })));
   const nav = el('div', { class: 'nav' }, [['home', 'Home', svg('home')], ['liked', 'Liked', svg('heart')], ['history', 'History', svg('hist')], ['library', 'Library', svg('lib')], ['you', 'You', S.snap?.me ? `<img src="${S.snap.me.avatar}" alt="">` : svg('home')]]
-    .map(([id, label, icon]) => el('button', { class: S.tab === id ? 'on' : '', onclick: () => { S.tab = id; S.query = ''; S.results = null; S.openPlaylist = null; document.getElementById('q') && (document.getElementById('q').value = ''); if (id === 'library' || id === 'home') loadExtras(); if (id === 'liked' || id === 'history' || id === 'you') loadMe().then(renderMain); renderAll(); } }, el('span', { html: icon }), label)));
+    .map(([id, label, icon]) => el('button', { class: S.tab === id ? 'on' : '', onclick: () => { if (S.tab !== id) S.enter = true; S.tab = id; S.query = ''; S.results = null; S.openPlaylist = null; document.getElementById('q') && (document.getElementById('q').value = ''); if (id === 'library' || id === 'home') loadExtras(); if (id === 'liked' || id === 'history' || id === 'you') loadMe().then(renderMain); renderAll(); } }, el('span', { html: icon }), label)));
   box.replaceChildren(np, nav);
+  armMarquee();
   tickProgress();
 }
 
-const LYRIC_LEAD_MS = 0; // suara baru terdengar ~0,3 dtk setelah posisi server; tanpa jeda edit pesan seperti embed, jadi tidak perlu dimajukan
+const LYRIC_LEAD_MS = -600; // suara baru terdengar ~0,3 dtk setelah posisi server; tanpa jeda edit pesan seperti embed, jadi tidak perlu dimajukan
 const curPos = () => { const c = cur(), sn = S.snap; return c && sn ? Math.min(c.length || 0, sn.position + (sn.paused ? 0 : Date.now() - S.lastSnapAt)) : 0; };
 function setRange(inp, val, max) { inp.value = val; inp.style.setProperty('--p', `${max ? Math.min(100, (val / max) * 100) : 0}%`); }
 function tickProgress() {
@@ -382,7 +398,13 @@ function openPlayer(tab) {
   if (!document.getElementById('player')) document.body.append(el('div', { id: 'player', class: 'player' }));
   renderPlayer();
 }
-function closePlayer() { S.player = null; document.getElementById('player')?.remove(); }
+function closePlayer() {
+  S.player = null;
+  const box = document.getElementById('player');
+  if (!box) return;
+  box.classList.add('out');
+  setTimeout(() => { if (!S.player) box.remove(); }, 220);
+}
 
 function sampleTint(c) {
   if (!c?.artwork || S.tints[c.uri] !== undefined) return;
@@ -418,6 +440,18 @@ async function loadLyrics() {
   } else if (data?.plain) mine.box.replaceChildren(el('div', { class: 'ln plain' }, data.plain));
   else mine.box.replaceChildren(el('div', { class: 'ln msg' }, 'No lyrics found for this song.'));
 }
+let lyrScroll = 0;
+function smoothScrollTo(sc, to, ms = 650) {
+  cancelAnimationFrame(lyrScroll);
+  const from = sc.scrollTop, d = to - from, t0 = performance.now();
+  const ease = (x) => 1 - Math.pow(1 - x, 3);
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / ms);
+    sc.scrollTop = from + d * ease(k);
+    if (k < 1) lyrScroll = requestAnimationFrame(step);
+  };
+  lyrScroll = requestAnimationFrame(step);
+}
 function syncLyrics(p) {
   const L = S.lyr;
   if (!L?.els || L.uri !== cur()?.uri) return;
@@ -427,8 +461,15 @@ function syncLyrics(p) {
   if (idx === L.idx) return;
   const first = L.idx === -2;
   L.idx = idx;
-  L.els.forEach((n, i) => { n.classList.toggle('cur', i === idx); n.classList.toggle('past', i < idx); });
-  (L.els[idx] || L.els[0])?.scrollIntoView({ block: 'center', behavior: first ? 'auto' : 'smooth' });
+  L.els.forEach((n, i) => {
+    n.classList.toggle('cur', i === idx);
+    n.classList.toggle('past', i < idx);
+    n.style.setProperty('--d', idx < 0 ? i + 1 : Math.abs(i - idx));
+  });
+  const sc = L.box.parentElement, target = L.els[idx] || L.els[0];
+  if (!sc || !target) return;
+  const to = Math.max(0, target.offsetTop - (sc.clientHeight - target.offsetHeight) / 2);
+  if (first) { cancelAnimationFrame(lyrScroll); sc.scrollTop = to; } else smoothScrollTo(sc, to);
 }
 
 function renderPlayer() {
@@ -443,7 +484,7 @@ function renderPlayer() {
     ['player', 'lyrics'].map((id) => el('button', { class: S.player === id ? 'on' : '', onclick: () => { S.player = id; if (S.lyr) S.lyr.idx = -2; renderPlayer(); } }, id === 'player' ? 'Player' : 'Lyrics')));
   const head = el('div', { class: 'phd' }, el('i'), seg, el('button', { class: 'x', 'aria-label': 'Close', onclick: closePlayer, html: svg('more') }));
 
-  const meta = el('div', { class: 'meta' }, el('b', {}, c ? c.title : 'No track playing'), el('span', {}, c ? c.author : 'Add a song to get started'));
+  const meta = el('div', { class: 'meta' }, titleEl(c ? c.title : 'No track playing'), el('span', {}, c ? c.author : 'Add a song to get started'));
   const heart = el('button', { class: `sm${liked ? ' on' : ''}`, 'aria-label': 'Like', onclick: () => (c ? toggleLike(c) : toast('Nothing is playing yet.')), html: liked ? HEART_FILL : svg('heart') });
   const addpl = el('button', { class: 'sm', 'aria-label': 'Add to playlist', onclick: () => (c ? openPlaylistPicker(c) : toast('Nothing is playing yet.')), html: svg('plus') });
 
@@ -472,6 +513,7 @@ function renderPlayer() {
   const vol = el('div', { class: 'pvol' }, el('span', { html: svg('vlow') }), vinp, el('span', { html: svg('vol') }));
 
   box.replaceChildren(head, body, el('div', { class: 'pfoot' }, prog, tr, vol));
+  armMarquee();
   tickProgress();
   if (S.player === 'lyrics') loadLyrics();
 }

@@ -285,3 +285,50 @@ p.sub { margin: 0 0 12px; color: var(--dim); }
 .np .play { overflow: hidden; }
 .player { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 .emo.flip { transform: scaleX(-1); }
+
+/* ===== Ruang, gambar, judul, animasi ===== */
+.player { padding-top: calc(env(safe-area-inset-top, 0px) + 55px); padding-bottom: calc(27px + env(safe-area-inset-bottom, 0px)); }
+.pbody { padding-top: 98px; }
+.pbody.lyr { padding-top: 14px; }
+.bigart { background: #101820 center/cover no-repeat; }
+.ptm { margin-top: 95px; }
+.ptm .meta b { font-size: 22px; }
+.trans { margin-top: 23px; }
+.pvol { margin-top: 37px; }
+
+
+.mq { display: block; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+.mq span { display: inline-block; will-change: transform; }
+.mq.run { -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
+.mq.run span { animation: mq var(--dur, 10s) linear infinite; animation-delay: 1.2s; }
+@keyframes mq { to { transform: translateX(-50%); } }
+
+button { transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s, opacity 0.25s, color 0.25s; }
+button:active { transform: scale(0.92); }
+.player.out { animation: pout 0.22s ease-in forwards; }
+@keyframes pout { to { transform: translateY(40px); opacity: 0; } }
+.enter > * { animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.enter > *:nth-child(2) { animation-delay: 0.05s; }
+.enter > *:nth-child(3) { animation-delay: 0.1s; }
+.enter > *:nth-child(4) { animation-delay: 0.15s; }
+.enter > *:nth-child(5) { animation-delay: 0.2s; }
+.enter > *:nth-child(n+6) { animation-delay: 0.25s; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(0.985); } }
+.results { animation: rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.stoppop { animation: pop 0.22s cubic-bezier(0.2, 1.2, 0.3, 1) both; transform-origin: top right; }
+@keyframes pop { from { opacity: 0; transform: scale(0.9); } }
+.sheet { animation: sheetin 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes sheetin { from { transform: translateY(30px); opacity: 0; } }
+.bigart { transition: background-image 0.4s; animation: artin 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes artin { from { opacity: 0; transform: scale(0.94); } }
+
+/* lirik: baris lain blur, baris aktif tajam, bergeser halus */
+.lscroll { position: relative; }
+.ln { --d: 2; transform: scale(0.9); opacity: 0.55; filter: blur(calc(min(var(--d), 4) * 1.1px)); transition: color 0.5s ease, transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.5s ease, filter 0.6s ease; }
+.ln.cur { transform: scale(1); opacity: 1; filter: none; }
+.ln.msg, .ln.plain { transform: none; opacity: 1; filter: none; }
+@media (prefers-reduced-motion: reduce) { .enter > *, .results, .bigart { animation: none; } }
+.pbody { padding-top: clamp(20px, 9vh, 98px); }
+.pbody.lyr { padding-top: 14px; }
+.bigart { width: min(calc(100% - 34px), 36vh); }
+.ptm { margin-top: clamp(18px, 8vh, 95px); }
