@@ -321,7 +321,8 @@ async function enqueue(client, guild, user, userChannelId, queries, { playNow = 
         track.requester = requester;
         player.queue.add(track);
     }
-    if (playNow && player.current && tracks.length) {
+    // Kalau sudah ada lagu yang diputar, lagu baru selalu masuk antrean (tidak langsung mengganti). playNow hanya berarti "mulai" saat idle.
+    if (false && playNow && player.current && tracks.length) {
         // Pindahkan lagu baru ke depan antrean lalu lewati lagu sekarang
         const added = player.queue.splice(player.queue.length - tracks.length, tracks.length);
         player.queue.splice(0, 0, ...added);
