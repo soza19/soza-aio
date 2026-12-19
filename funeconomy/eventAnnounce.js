@@ -8,6 +8,7 @@ const { getRarities } = require('./zoo/hunting');
 const gems = require('./zoo/gems');
 const emojis = require('./customEmoji');
 const cfg = require('./config');
+const FunEconomy = require('../models/funeconomy/schema');
 
 const V2 = 32768;
 const COLOR = 0x7ab8f5;
@@ -31,7 +32,6 @@ const THEMES = {
         faq: "Mother's Day FAQ",
         holidays: "Mother's Day",
         rewardsFrom: "Mother's Day",
-        onDaily: false, // tanpa pesan otomatis saat sdaily (FAQ-nya tetap bisa dibuka lewat sev)
         closing: (year, victory) => `Happy Mother's Day to all the amazing moms out there!! See you all next year${victory}`
     }
 };
@@ -130,11 +130,18 @@ function render(event, now = Date.now()) {
     };
 }
 
-/* Dipanggil saat daily berhasil diambil (bukan saat cooldown). Tanpa jeda, berlaku untuk semua orang; hanya saat event aktif. */
-async function announce(channel, now = Date.now()) {
+/* Dipanggil saat daily berhasil diambil (bukan saat cooldown). Hanya saat event aktif, dan hanya SEKALI per orang per event:
+   daily hari berikutnya tidak memunculkannya lagi (FAQ tetap bisa dibuka kapan saja lewat sev). */
+async function announce(channel, userId, now = Date.now()) {
     if (!channel) return null;
     const event = activeEvent(now);
     if (!event || themeOf(event.name).onDaily === false) return null;
+    if (userId) {
+        const key = `${event.name}:${EVENTS[event.name].start[0]}`;
+        // Atomik: hanya satu panggilan yang berhasil menambahkan kunci, jadi daily yang dispam tidak mengirim dua kali
+        const res = await FunEconomy.updateOne({ userId, eventAnnounced: { $ne: key } }, { $addToSet: { eventAnnounced: key } });
+        if (!res.modifiedCount) return null;
+    }
     return channel.send(render(event, now));
 }
 
