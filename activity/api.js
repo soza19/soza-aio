@@ -23,7 +23,7 @@ const MAX_LIKED = 500;
 const MAX_PLAYLISTS = 20;
 const MAX_PLAYLIST_TRACKS = 200;
 const FEED_LIMIT = 30;
-const API_VERSION = '2026-12-19.4'; // tampil di tab You, untuk memastikan api.js terbaru sudah ter-deploy
+const API_VERSION = '2026-12-19.5'; // tampil di tab You, untuk memastikan api.js terbaru sudah ter-deploy
 const IMG_HOSTS = ['ytimg.com', 'ggpht.com', 'googleusercontent.com', 'scdn.co', 'sndcdn.com', 'mzstatic.com', 'discordapp.com', 'discordapp.net'];
 const IMG_MAX_BYTES = 3 * 1024 * 1024;
 
@@ -141,6 +141,7 @@ async function recordPlay(guildId, userIds, track) {
 // player.position hanya diperbarui Lavalink tiap ~5 detik. Sama seperti lirik live di embed now playing,
 // posisi diperkirakan: posisi terakhir + waktu sejak posisi itu berubah. Dicek tiap 0,5 detik di server
 // (bukan hanya saat halaman meminta), supaya lirik dan progress tidak telat.
+const REPORT_LATENCY_MS = 120; // laporan posisi Lavalink sudah sedikit usang saat sampai
 const posTrack = new Map(); // guildId -> { key, pos, at }
 function estimatePosition(guildId, player) {
     const reported = Math.max(0, Number(player?.position) || 0);
@@ -162,7 +163,15 @@ function estimatePosition(guildId, player) {
     // Lavalink hanya melapor ~tiap 5 detik; saat laporan baru datang, selaraskan (kecuali sesaat setelah seek)
     if (t.rep !== reported) {
         t.rep = reported;
-        if (now >= t.hold) { t.base = reported; t.at = now; }
+        if (now >= t.hold) {
+            if (!t.moving) { t.base = reported; t.at = now; } else {
+                // Geser pelan-pelan ke laporan Lavalink (bukan loncat), supaya lirik tidak kadang cepat kadang telat tiap 5 detik
+                const est = t.base + (now - t.at);
+                const err = reported + REPORT_LATENCY_MS - est;
+                t.base = Math.abs(err) > 1500 ? reported : est + err * 0.25;
+                t.at = now;
+            }
+        }
     }
     return Math.min(player?.current?.info?.length || Infinity, t.base + (t.moving ? now - t.at : 0));
 }
@@ -575,7 +584,7 @@ function mount(app, client) {
 
     const posTimer = setInterval(() => {
         try { for (const [guildId, player] of client.riffy?.players || []) estimatePosition(guildId, player); } catch { /* abaikan */ }
-    }, 500);
+    }, 100);
     posTimer.unref?.();
 
     /* ----- halaman Activity ----- */
