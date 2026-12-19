@@ -31,7 +31,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-19.4'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-19.5'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -90,8 +90,9 @@ const canControl = () => S.snap?.canControl && S.snap?.nodeOnline;
 
 /* ---------- aksi ---------- */
 // Pakai posisi lama kalau selisihnya kecil, supaya lirik tidak maju-mundur tiap polling
-function setSnap(sn) {
+function setSnap(sn, rtt = 0) {
   if (S.snap?.at && sn?.at && sn.at < S.snap.at) return false; // respons lama (terlambat tiba) tidak boleh menimpa yang lebih baru
+  if (rtt && !sn.paused && sn.position) sn.position += Math.round(rtt / 2); // jawaban sudah tua separuh waktu bolak-balik jaringan
   const old = S.snap, was = old && !old.paused && old.current ? curPos() : null;
   S.snap = sn;
   if (was != null && !sn.paused && sn.current?.uri === old.current.uri && Math.abs(sn.position - was) < 700) sn.position = Math.round(was);
@@ -99,8 +100,9 @@ function setSnap(sn) {
   return true;
 }
 async function control(action, value) {
+  const t0 = Date.now();
   const snap = await safe(() => api('/control', { method: 'POST', body: { action, value } }));
-  if (snap) { setSnap(snap); renderDock(); renderTop(); if (S.player) renderPlayer(); if (S.tab === 'home') renderMain(); }
+  if (snap) { setSnap(snap, Date.now() - t0); renderDock(); renderTop(); if (S.player) renderPlayer(); if (S.tab === 'home') renderMain(); }
 }
 async function playTracks(tracks, playNow) {
   const res = await safe(() => api('/play', { method: 'POST', body: { uris: tracks.map((t) => t.uri), playNow } }));
@@ -493,10 +495,12 @@ function renderAll() { renderTop(); renderMain(); renderDock(); renderResults();
 
 async function poll() {
   if (document.hidden) return;
+  const t0 = Date.now();
   const sn = await api('/state').catch(() => null);
   if (!sn) return;
+  const rtt = Date.now() - t0;
   const before = JSON.stringify([S.snap?.current?.uri, S.snap?.queueLength, S.snap?.paused, S.snap?.connected, S.snap?.listeners?.length, S.snap?.loop, S.snap?.nodeOnline, S.snap?.canControl, S.snap?.volume]);
-  if (!setSnap(sn)) return;
+  if (!setSnap(sn, rtt)) return;
   const after = JSON.stringify([sn.current?.uri, sn.queueLength, sn.paused, sn.connected, sn.listeners?.length, sn.loop, sn.nodeOnline, sn.canControl, sn.volume]);
   if (before !== after) {
     if (S.tab === 'home' && !S.query) renderMain();
