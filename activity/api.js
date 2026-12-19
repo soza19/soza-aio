@@ -23,6 +23,7 @@ const MAX_LIKED = 500;
 const MAX_PLAYLISTS = 20;
 const MAX_PLAYLIST_TRACKS = 200;
 const FEED_LIMIT = 30;
+const API_VERSION = '2026-12-19.4'; // tampil di tab You, untuk memastikan api.js terbaru sudah ter-deploy
 const IMG_HOSTS = ['ytimg.com', 'ggpht.com', 'googleusercontent.com', 'scdn.co', 'sndcdn.com', 'mzstatic.com', 'discordapp.com', 'discordapp.net'];
 const IMG_MAX_BYTES = 3 * 1024 * 1024;
 
@@ -230,7 +231,8 @@ function snapshot(client, guild, user) {
             guildId: guild.id
         },
         me: { id: user.id, name: user.username, avatar: imgProxy(avatarUrl(user.id, user.avatar)) },
-        at: Date.now()
+        at: Date.now(),
+        v: API_VERSION
     };
 }
 
