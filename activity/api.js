@@ -145,14 +145,37 @@ function estimatePosition(guildId, player) {
     const reported = Math.max(0, Number(player?.position) || 0);
     const key = player?.current?.info?.uri || null;
     const now = Date.now();
+    const moving = Boolean(player?.playing && !player?.paused);
     let t = posTrack.get(guildId);
-    if (!t || t.key !== key || t.pos !== reported) {
+    if (!t || t.key !== key) {
         if (!t && posTrack.size > 200) posTrack.delete(posTrack.keys().next().value);
-        t = { key, pos: reported, at: now };
+        t = { key, base: reported, at: now, moving, rep: reported, hold: 0 };
         posTrack.set(guildId, t);
     }
-    const moving = Boolean(player?.playing && !player?.paused);
-    return Math.min(player?.current?.info?.length || Infinity, t.pos + (moving ? now - t.at : 0));
+    // Pause/resume: bekukan posisi saat pause dan lanjut dari situ saat resume (tanpa lompat maju)
+    if (t.moving !== moving) {
+        t.base = t.base + (t.moving ? now - t.at : 0);
+        t.at = now;
+        t.moving = moving;
+    }
+    // Lavalink hanya melapor ~tiap 5 detik; saat laporan baru datang, selaraskan (kecuali sesaat setelah seek)
+    if (t.rep !== reported) {
+        t.rep = reported;
+        if (now >= t.hold) { t.base = reported; t.at = now; }
+    }
+    return Math.min(player?.current?.info?.length || Infinity, t.base + (t.moving ? now - t.at : 0));
+}
+// Dipanggil setelah seek: posisi langsung pindah, abaikan laporan lama yang masih di perjalanan
+function rebasePosition(guildId, player, value) {
+    const now = Date.now();
+    posTrack.set(guildId, {
+        key: player?.current?.info?.uri || null,
+        base: Math.max(0, value),
+        at: now,
+        moving: Boolean(player?.playing && !player?.paused),
+        rep: Math.max(0, Number(player?.position) || 0),
+        hold: now + 1500
+    });
 }
 
 /* ---------- player ---------- */
@@ -395,7 +418,11 @@ function mount(app, client) {
             case 'volume': player.setVolume(Math.max(0, Math.min(100, Math.round(Number(value) || 0)))); break;
             case 'loop': player.setLoop(['none', 'track', 'queue'].includes(value) ? value : 'none'); break;
             case 'shuffle': if (player.queue.length > 1) player.queue.shuffle(); break;
-            case 'seek': if (player.current?.info?.isSeekable !== false) player.seek(Math.max(0, Math.round(Number(value) || 0))); break;
+            case 'seek': if (player.current?.info?.isSeekable !== false) {
+                const to = Math.max(0, Math.round(Number(value) || 0));
+                player.seek(to);
+                rebasePosition(req.guild.id, player, to);
+            } break;
             case 'remove': {
                 const i = Math.round(Number(value));
                 if (i >= 0 && i < player.queue.length) player.queue.remove(i);
