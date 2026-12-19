@@ -6,6 +6,8 @@ const funEconomySchema = new mongoose.Schema({
     userId: { type: String, required: true, unique: true },
     cash: { type: Number, default: 0, min: 0 },
     lastDailyDay: { type: Number, default: -1 },
+    // Event yang pesan otomatisnya sudah pernah muncul di sdaily orang ini (kunci "nama:tahun"), supaya hanya sekali per event
+    eventAnnounced: { type: [String], default: [] },
     dailyStreak: { type: Number, default: 0 },
     // Persistent pray state; older accounts read as zero luck.
     luckPoints: { type: Number, default: 0 },
