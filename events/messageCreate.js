@@ -41,7 +41,7 @@ const MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
 module.exports = {
     name: 'messageCreate',
     async execute(message, client) {
-        if (message.author.bot || !message.guild) return;
+        if (message.author.bot || !message.guild || !message.channel) return; // channel bisa null (channel baru dihapus / tidak ter-cache)
 
 
         try {
