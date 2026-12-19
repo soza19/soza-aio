@@ -93,7 +93,7 @@ module.exports = {
 
         // Pesan event otomatis: hanya muncul saat daily berhasil diambil (tidak saat cooldown), tanpa jeda.
         if (message.guild) {
-            require('../eventAnnounce').announce(message.channel)
+            require('../eventAnnounce').announce(message.channel, userId)
                 .catch((error) => console.error('[EVENT] announce failed:', error.message));
         }
 
