@@ -166,7 +166,7 @@ function estimatePosition(guildId, player) {
     return Math.min(player?.current?.info?.length || Infinity, t.base + (t.moving ? now - t.at : 0));
 }
 // Dipanggil setelah seek: posisi langsung pindah, abaikan laporan lama yang masih di perjalanan
-function rebasePosition(guildId, player, value) {
+function rebasePosition(guildId, player, value, holdMs = 1500) {
     const now = Date.now();
     posTrack.set(guildId, {
         key: player?.current?.info?.uri || null,
@@ -174,7 +174,7 @@ function rebasePosition(guildId, player, value) {
         at: now,
         moving: Boolean(player?.playing && !player?.paused),
         rep: Math.max(0, Number(player?.position) || 0),
-        hold: now + 1500
+        hold: now + holdMs
     });
 }
 
@@ -411,8 +411,19 @@ function mount(app, client) {
         const { action, value } = req.body || {};
         if (!player) return res.status(409).json({ error: 'Nothing is playing.' });
         switch (action) {
-            case 'pause': player.pause(true); break;
-            case 'resume': player.pause(false); await startRiffyPlayerIfIdle(player); break;
+            case 'pause': {
+                const at = Math.round(estimatePosition(req.guild.id, player));
+                player.pause(true);
+                rebasePosition(req.guild.id, player, at, 5500);
+                break;
+            }
+            case 'resume': {
+                const at = Math.round(estimatePosition(req.guild.id, player));
+                player.pause(false);
+                rebasePosition(req.guild.id, player, at, 5500);
+                await startRiffyPlayerIfIdle(player);
+                break;
+            }
             case 'skip': player.stop(); break;
             case 'stop': await player.destroy(); break;
             case 'volume': player.setVolume(Math.max(0, Math.min(100, Math.round(Number(value) || 0)))); break;
