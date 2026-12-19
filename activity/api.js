@@ -295,12 +295,20 @@ async function enqueue(client, guild, user, userChannelId, queries, { playNow = 
     const requester = await requesterOf(client, user);
     // Cari lagunya dulu; bot baru masuk voice kalau lagunya memang ketemu
     const tracks = [];
-    for (const query of queries) {
+    for (const item of queries) {
+        const query = typeof item === 'string' ? item : item.uri;
         const cached = cachedTrack(user.id, query);
         if (cached) { tracks.push(cached); continue; }
-        const result = await client.riffy.resolve({ query, requester });
+        let result = await client.riffy.resolve({ query, requester }).catch(() => null);
         if (!result?.tracks?.length) {
             console.warn(`[ACTIVITY] could not load "${query}": loadType=${result?.loadType} ${result?.exception?.message || ''}`);
+            // Link langsung (dari rekomendasi/riwayat/liked) kadang ditolak sumbernya; cari ulang lewat judul + artis seperti pencarian biasa
+            const text = typeof item === 'string' ? '' : [item.title, String(item.author || '').replace(/\s*-\s*Topic$/i, '')].filter(Boolean).join(' ').trim();
+            if (text) {
+                result = await client.riffy.resolve({ query: text, requester }).catch(() => null);
+                if (result?.tracks?.length) { tracks.push(result.tracks[0]); continue; }
+                console.warn(`[ACTIVITY] fallback search failed for "${text}": loadType=${result?.loadType}`);
+            }
             continue;
         }
         if (result.loadType === 'playlist') tracks.push(...result.tracks);
@@ -489,9 +497,13 @@ function mount(app, client) {
     api.post('/play', wrap(async (req, res) => {
         const ctx = needControl(req, res);
         if (!ctx) return;
-        const uris = (Array.isArray(req.body?.uris) ? req.body.uris : [req.body?.uri]).map((u) => clip(u, 500)).filter(Boolean).slice(0, MAX_PLAYLIST_TRACKS);
-        if (!uris.length) return res.status(400).json({ error: 'Missing track.' });
-        const tracks = await enqueue(client, req.guild, req.user, ctx.mine, uris, { playNow: Boolean(req.body?.playNow) });
+        // Utamakan daftar lengkap (uri + judul + artis) supaya ada cadangan pencarian kalau link langsung gagal
+        const rich = (Array.isArray(req.body?.tracks) ? req.body.tracks : [])
+            .map((t) => ({ uri: clip(t?.uri, 500), title: clip(t?.title, 200), author: clip(t?.author, 120) })).filter((t) => t.uri);
+        const uris = rich.length ? rich : (Array.isArray(req.body?.uris) ? req.body.uris : [req.body?.uri]).map((u) => clip(u, 500)).filter(Boolean);
+        const list = uris.slice(0, MAX_PLAYLIST_TRACKS);
+        if (!list.length) return res.status(400).json({ error: 'Missing track.' });
+        const tracks = await enqueue(client, req.guild, req.user, ctx.mine, list, { playNow: Boolean(req.body?.playNow) });
         pushFeed(req.guild.id, {
             userId: req.user.id, username: req.user.username, avatar: imgProxy(avatarUrl(req.user.id, req.user.avatar)),
             action: 'queue', title: tracks.length === 1 ? tracks[0].info.title : `${tracks.length} songs`
