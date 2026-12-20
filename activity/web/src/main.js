@@ -45,7 +45,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-20.6'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-20.9'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -714,6 +714,60 @@ async function loadExtras() {
 function fatal(title, text) {
   $app.replaceChildren(el('div', { class: 'fatal' }, el('div', {}, el('b', {}, title), text)));
 }
+
+/* ---------- kartu mini (saat activity dikecilkan / di luar activity, seperti Diva) ---------- */
+const isPip = () => window.innerWidth <= 520 && window.innerHeight <= 300;
+const EQ = '<b></b><b></b><b></b>';
+let pipEl = null, pipKey = '', pipIdx = -9, pipLy = null;
+function pipBuild() {
+  pipEl = el('div', { id: 'pip' },
+    el('div', { class: 'pbgx' }),
+    el('div', { class: 'phd2' }, el('div', { class: 'pa2' }), el('div', { class: 'pm2' }, el('b', {}), el('span', {})), el('i', { class: 'peq', html: EQ })),
+    el('div', { class: 'pbd2' }, el('div', { class: 'pl1' }), el('div', { class: 'pl2' })));
+  document.body.appendChild(pipEl);
+}
+function pipSwap(node, text) {
+  if (node.textContent === text) return;
+  node.textContent = text;
+  node.classList.remove('sw'); void node.offsetWidth; node.classList.add('sw');
+}
+function pipTick() {
+  const on = isPip();
+  document.documentElement.classList.toggle('pip', on);
+  if (!on) return;
+  if (!pipEl) pipBuild();
+  const c = cur(), sn = S.snap;
+  const key = `${c?.uri || ''}|${sn?.paused ? 1 : 0}|${c?.artwork || ''}`;
+  const q = (sel) => pipEl.querySelector(sel);
+  if (key !== pipKey) {
+    pipKey = key; pipIdx = -9;
+    pipEl.classList.toggle('idle', !c);
+    pipEl.classList.toggle('paused', !!sn?.paused);
+    q('.pbgx').style.cssText = c?.artwork ? bg(c.artwork) : '';
+    q('.pa2').style.cssText = c?.artwork ? bg(c.artwork) : '';
+    q('.pa2').innerHTML = c?.artwork ? '' : VINYL;
+    q('.pm2 b').textContent = c ? c.title : 'Nothing playing';
+    q('.pm2 span').textContent = c ? c.author : 'Soza Music';
+    if (c && pipLy?.uri !== c.uri) {
+      const mine = pipLy = { uri: c.uri, lines: null, plain: '', done: false };
+      safe(() => api('/lyrics')).then((d) => { if (pipLy !== mine) return; mine.lines = d?.lines?.length ? d.lines : null; mine.plain = d?.plain || ''; mine.done = true; pipIdx = -9; });
+    }
+  }
+  const l1 = q('.pl1'), l2 = q('.pl2');
+  if (!c) { pipSwap(l1, 'Nothing playing'); pipSwap(l2, 'Play something to see it here'); return; }
+  const L = pipLy;
+  if (!L?.done) { pipSwap(l1, 'Loading lyrics…'); pipSwap(l2, ''); return; }
+  if (!L.lines) { pipSwap(l1, L.plain ? '♪' : 'No lyrics found'); pipSwap(l2, 'Enjoy the music'); return; }
+  const pp = curPos() + LYRIC_LEAD_MS;
+  let idx = -1;
+  for (let i = 0; i < L.lines.length; i++) if (L.lines[i].time <= pp) idx = i;
+  if (idx === pipIdx) return;
+  pipIdx = idx;
+  pipSwap(l1, idx < 0 ? '♪' : (L.lines[idx].text || '♪'));
+  pipSwap(l2, L.lines[idx + 1]?.text || '');
+}
+try { window.addEventListener('resize', pipTick); } catch { /* ignore */ }
+setInterval(pipTick, 120);
 
 async function boot() {
   let cfg;
