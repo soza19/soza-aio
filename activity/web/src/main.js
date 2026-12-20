@@ -45,7 +45,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-20.4'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-20.5'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -340,35 +340,42 @@ function navBar() {
       return b;
     }));
     S.navEl = nav;
-    const idxAt = (x) => {
-      const r = nav.getBoundingClientRect(), pad = 5, w = (r.width - pad * 2) / NAV_TABS.length;
-      return Math.max(0, Math.min(NAV_TABS.length - 1, Math.floor((x - r.left - pad) / w)));
-    };
-    const setLx = (x) => {
-      const r = nav.getBoundingClientRect(), pad = 5, w = (r.width - pad * 2) / NAV_TABS.length;
-      const c = Math.max(pad + w / 2, Math.min(r.width - pad - w / 2, x - r.left));
-      nav.style.setProperty('--lx', `${c - pad - w / 2}px`);
-    };
+    // Posisi jari dihitung ke koordinat lokal bar (tahan terhadap animasi membesar), supaya lensa tidak bergetar.
+    const geo = () => { const r = nav.getBoundingClientRect(), W = nav.offsetWidth, sc = r.width / W || 1; return { W, sc, cx: r.left + r.width / 2, w: (W - 10) / NAV_TABS.length }; };
+    const localX = (x, g) => g.W / 2 + (x - g.cx) / g.sc;
+    const idxAt = (x) => { const g = geo(); return Math.max(0, Math.min(NAV_TABS.length - 1, Math.floor((localX(x, g) - 5) / g.w))); };
     const setHi = (i) => { nav.style.setProperty('--hi', i); [...nav.querySelectorAll('button')].forEach((b, n) => b.classList.toggle('hi', n === i)); };
-    let down = null, moved = false;
+    let down = null, cx = 0, tx = 0, raf = 0;
+    const loop = () => {
+      cx += (tx - cx) * 0.38;
+      if (Math.abs(tx - cx) < 0.15) cx = tx;
+      nav.style.setProperty('--lx', `${cx.toFixed(2)}px`);
+      raf = down ? requestAnimationFrame(loop) : 0;
+    };
+    const follow = (x) => { const g = geo(); tx = Math.max(0, Math.min(g.W - 10 - g.w, localX(x, g) - 5 - g.w / 2)); };
     nav.addEventListener('pointerdown', (e) => {
       if (isWide() || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      down = { x: e.clientX, id: e.pointerId }; moved = false;
+      const g = geo(), cur0 = Math.max(0, NAV_TABS.findIndex(([id]) => id === S.tab));
+      down = { x: e.clientX, id: e.pointerId, moved: false };
       try { nav.setPointerCapture(e.pointerId); } catch {}
-      nav.classList.add('press');
-      setHi(idxAt(e.clientX));
+      const i = idxAt(e.clientX);
+      cx = cur0 * g.w; tx = i * g.w;
+      nav.style.setProperty('--lx', `${cx}px`);
+      nav.classList.add('press', 'drag');
+      setHi(i);
+      if (!raf) raf = requestAnimationFrame(loop);
     });
     nav.addEventListener('pointermove', (e) => {
       if (!down || e.pointerId !== down.id) return;
-      if (!moved && Math.abs(e.clientX - down.x) > 3) { moved = true; nav.classList.add('drag'); }
-      if (moved) setLx(e.clientX);
+      if (!down.moved && Math.abs(e.clientX - down.x) > 3) down.moved = true;
+      if (down.moved) follow(e.clientX);
       setHi(idxAt(e.clientX));
     });
     const end = (e, cancel) => {
       if (!down || e.pointerId !== down.id) return;
       const i = idxAt(e.clientX);
-      down = null; moved = false;
-      nav.classList.remove('press', 'drag'); nav.style.removeProperty('--lx'); nav.querySelectorAll('button.hi').forEach((b) => b.classList.remove('hi'));
+      down = null;
+      nav.classList.remove('press', 'drag'); nav.querySelectorAll('button.hi').forEach((b) => b.classList.remove('hi'));
       if (!cancel) { S.navT = Date.now(); goTab(NAV_TABS[i][0]); }
     };
     nav.addEventListener('pointerup', (e) => end(e, false));
