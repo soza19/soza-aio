@@ -45,7 +45,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-19.9'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-20.3'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -207,6 +207,35 @@ function renderResults() {
       : S.results.map(resultRow)));
 }
 
+// Baris kartu yang bisa digeser: tombol < > (desktop), roda mouse, tanpa scrollbar.
+function carousel(cards) {
+  const track = el('div', { class: 'carousel' }, cards);
+  const prev = el('button', { class: 'car-btn prev', 'aria-label': 'Previous', html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>' });
+  const next = el('button', { class: 'car-btn next', 'aria-label': 'Next', html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>' });
+  const wrap = el('div', { class: `carwrap${S.carP ? ' has-prev' : ''}${S.carN === false ? '' : ' has-next'}` }, track, prev, next);
+  const upd = () => {
+    const max = track.scrollWidth - track.clientWidth;
+    S.carX = track.scrollLeft;
+    S.carP = track.scrollLeft > 4;
+    S.carN = max > 4 && track.scrollLeft < max - 4;
+    wrap.classList.toggle('has-prev', S.carP);
+    wrap.classList.toggle('has-next', S.carN);
+  };
+  const go = (dir) => track.scrollBy({ left: dir * Math.max(200, track.clientWidth * 0.8), behavior: 'smooth' });
+  prev.onclick = () => go(-1);
+  next.onclick = () => go(1);
+  track.addEventListener('scroll', upd, { passive: true });
+  track.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    const max = track.scrollWidth - track.clientWidth;
+    if (max <= 0) return;
+    e.preventDefault();
+    track.scrollLeft += e.deltaY;
+  }, { passive: false });
+  requestAnimationFrame(() => { track.scrollLeft = S.carX || 0; upd(); });
+  return wrap;
+}
+
 function renderMain() {
   const box = document.getElementById('main');
   if (!box) return;
@@ -220,7 +249,7 @@ function renderMain() {
   if (S.tab === 'home') {
     out.push(el('h2', {}, 'Recommended for you', el('small', {}, S.recs.length ? `${S.recs.length} tracks` : '')));
     if (!S.recs.length) out.push(empty('Nothing here yet', 'Songs played in this server will show up here.'));
-    else out.push(el('div', { class: 'carousel' }, S.recs.map((t) => el('button', { class: 'card', onclick: () => playTracks([t], true) },
+    else out.push(carousel(S.recs.map((t) => el('button', { class: 'card', onclick: () => playTracks([t], true) },
       el('div', { class: 'art', style: bg(t.artwork) }, el('i', { html: PLAY.replace('class="fill"', 'class="fill" style="width:16px;height:16px"') })),
       el('b', {}, t.title), el('span', {}, t.author), el('span', {}, 'Popular in this server')))));
     out.push(el('h2', {}, 'Up next', el('small', {}, sn?.queueLength ? `${sn.queueLength} tracks` : '')));
@@ -292,6 +321,73 @@ function wideNp(sn, c, liked, vinyl) {
     el('div', { class: 'nc' }, transEl(sn, c, ok, false), progEl(c, ok, true)),
     el('div', { class: 'nr' }, volEl(sn, 'pvol')));
 }
+// Tab bawah gaya iOS: pil kaca + "lensa" yang bergeser dan membesar saat ditekan/digeser.
+const NAV_TABS = [['home', 'Home', 'home'], ['liked', 'Liked', 'heart'], ['history', 'History', 'hist'], ['library', 'Library', 'lib'], ['you', 'You', null]];
+function goTab(id) {
+  if (S.tab !== id) S.enter = true;
+  S.tab = id; S.query = ''; S.results = null; S.openPlaylist = null;
+  const q = document.getElementById('q'); if (q) q.value = '';
+  if (id === 'library' || id === 'home') loadExtras();
+  if (id === 'liked' || id === 'history' || id === 'you') loadMe().then(renderMain);
+  renderAll();
+}
+function navBar() {
+  let nav = S.navEl;
+  if (!nav) {
+    const lens = el('i', { class: 'lens' });
+    nav = el('div', { class: 'nav' }, lens, NAV_TABS.map(([id, label, ic]) => {
+      const b = el('button', { 'data-id': id, onclick: () => goTab(id) }, el('span', {}), el('em', {}, label));
+      return b;
+    }));
+    S.navEl = nav;
+    const idxAt = (x) => {
+      const r = nav.getBoundingClientRect(), pad = 5, w = (r.width - pad * 2) / NAV_TABS.length;
+      return Math.max(0, Math.min(NAV_TABS.length - 1, Math.floor((x - r.left - pad) / w)));
+    };
+    const setLx = (x) => {
+      const r = nav.getBoundingClientRect(), pad = 5, w = (r.width - pad * 2) / NAV_TABS.length;
+      const c = Math.max(pad + w / 2, Math.min(r.width - pad - w / 2, x - r.left));
+      nav.style.setProperty('--lx', `${c - pad - w / 2}px`);
+    };
+    const setHi = (i) => { nav.style.setProperty('--hi', i); [...nav.querySelectorAll('button')].forEach((b, n) => b.classList.toggle('hi', n === i)); };
+    let down = null, moved = false;
+    nav.addEventListener('pointerdown', (e) => {
+      if (isWide()) return;
+      down = { x: e.clientX, id: e.pointerId }; moved = false;
+      nav.classList.add('press');
+      setHi(idxAt(e.clientX));
+    });
+    nav.addEventListener('pointermove', (e) => {
+      if (!down || e.pointerId !== down.id) return;
+      if (!moved && Math.abs(e.clientX - down.x) > 6) {
+        moved = true; nav.classList.add('drag');
+        try { nav.setPointerCapture(e.pointerId); } catch {}
+      }
+      if (moved) { setLx(e.clientX); setHi(idxAt(e.clientX)); }
+    });
+    const end = (e, cancel) => {
+      if (!down || e.pointerId !== down.id) return;
+      const wasMoved = moved, i = idxAt(e.clientX);
+      down = null; moved = false;
+      nav.classList.remove('press', 'drag'); nav.style.removeProperty('--lx'); nav.querySelectorAll('button.hi').forEach((b) => b.classList.remove('hi'));
+      if (wasMoved && !cancel) goTab(NAV_TABS[i][0]);
+    };
+    nav.addEventListener('pointerup', (e) => end(e, false));
+    nav.addEventListener('pointercancel', (e) => end(e, true));
+    nav.addEventListener('lostpointercapture', (e) => { if (down && e.pointerId === down.id && moved) end(e, true); });
+  }
+  const idx = Math.max(0, NAV_TABS.findIndex(([id]) => id === S.tab));
+  nav.style.setProperty('--i', idx);
+  const av = S.snap?.me?.avatar || '';
+  [...nav.querySelectorAll('button')].forEach((b, n) => {
+    const [id, , ic] = NAV_TABS[n];
+    b.classList.toggle('on', id === S.tab);
+    const sp = b.firstChild, key = id === 'you' ? `a:${av}` : 'i';
+    if (sp.dataset.k !== key) { sp.dataset.k = key; sp.innerHTML = id === 'you' && av ? `<img src="${av}" alt="">` : svg(ic || 'home'); }
+  });
+  return nav;
+}
+
 function renderDock() {
   const box = document.getElementById('dock');
   if (!box) return;
@@ -307,9 +403,10 @@ function renderDock() {
       el('button', { class: `play${canControl() && c ? '' : ' dis'}`, 'aria-label': 'Play/Pause', onclick: () => control(sn.paused ? 'resume' : 'pause'), html: sn?.paused || !c ? PLAY : PAUSE }),
       el('button', { class: `sm${canControl() && c ? '' : ' dis'}`, 'aria-label': 'Skip', onclick: () => control('skip'), html: svg('next') })),
     el('div', { class: 'mbar' }, el('i', { id: 'mfill' })));
-  const nav = el('div', { class: 'nav' }, [['home', 'Home', svg('home')], ['liked', 'Liked', svg('heart')], ['history', 'History', svg('hist')], ['library', 'Library', svg('lib')], ['you', 'You', S.snap?.me ? `<img src="${S.snap.me.avatar}" alt="">` : svg('home')]]
-    .map(([id, label, icon]) => el('button', { class: S.tab === id ? 'on' : '', onclick: () => { if (S.tab !== id) S.enter = true; S.tab = id; S.query = ''; S.results = null; S.openPlaylist = null; document.getElementById('q') && (document.getElementById('q').value = ''); if (id === 'library' || id === 'home') loadExtras(); if (id === 'liked' || id === 'history' || id === 'you') loadMe().then(renderMain); renderAll(); } }, el('span', { html: icon }), label)));
-  box.replaceChildren(np, nav);
+  const nav = navBar();
+  const oldNp = box.querySelector('.np');
+  if (oldNp) oldNp.replaceWith(np); else box.prepend(np);
+  if (nav.parentNode !== box) box.append(nav);
   armMarquee();
   tickProgress();
 }
