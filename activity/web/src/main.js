@@ -45,7 +45,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-20.5'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-20.6'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -131,7 +131,10 @@ async function toggleLike(track) {
 }
 async function loadMe() {
   const d = await safe(() => api('/me'));
-  if (d) S.data = d;
+  if (!d) return false;
+  const k = JSON.stringify(d), changed = k !== S.meSig;
+  S.meSig = k; S.data = d;
+  return changed; // false = tidak ada yang berubah, tidak perlu gambar ulang (supaya tidak berkedip)
 }
 
 /* ---------- potongan layar ---------- */
@@ -302,9 +305,15 @@ function renderMain() {
       el('div', { class: 'item' }, el('div', { class: 'meta' }, el('b', {}, 'Playlists'), el('span', {}, `${S.data.playlists.length}`))),
       el('div', { class: 'item' }, el('div', { class: 'meta' }, el('b', {}, 'History'), el('span', {}, songs(S.data.history.length))))));
   }
+  if (!S.enter && box.classList.contains('enter')) box.classList.add('still'); // gambar ulang biasa: jangan putar animasi masuk lagi
   box.replaceChildren(...out);
   box.scrollTop = top;
-  if (S.enter) { S.enter = false; box.classList.remove('enter'); void box.offsetWidth; box.classList.add('enter'); }
+  const car = box.querySelector('.carousel');
+  if (car && S.carX) car.scrollLeft = S.carX;
+  if (S.enter) {
+    S.enter = false; box.classList.remove('enter', 'still'); void box.offsetWidth; box.classList.add('enter');
+    clearTimeout(S.enterT); S.enterT = setTimeout(() => box.classList.remove('enter', 'still'), 900);
+  }
 }
 const describeFeed = (f) => ({ queue: `added ${f.title || 'a song'} to the queue`, pause: 'paused the music', resume: 'resumed the music', skip: 'skipped a song', stop: 'stopped the music', shuffle: 'shuffled the queue', loop: 'changed loop mode', volume: 'changed the volume', clear: 'cleared the queue', remove: 'removed a song' }[f.action] || f.action);
 const shuffled = (list) => [...list].sort(() => Math.random() - 0.5);
@@ -328,7 +337,7 @@ function goTab(id) {
   S.tab = id; S.query = ''; S.results = null; S.openPlaylist = null;
   const q = document.getElementById('q'); if (q) q.value = '';
   if (id === 'library' || id === 'home') loadExtras();
-  if (id === 'liked' || id === 'history' || id === 'you') loadMe().then(renderMain);
+  if (id === 'liked' || id === 'history' || id === 'you') loadMe().then((ch) => { if (ch) renderMain(); });
   renderAll();
 }
 function navBar() {
@@ -696,6 +705,9 @@ async function loadExtras() {
   const [r, f] = await Promise.all([api('/recommended').catch(() => null), api('/feed').catch(() => null)]);
   if (r) S.recs = r.tracks;
   if (f) S.feed = f.items;
+  const k = JSON.stringify([r && r.tracks.map((t) => t.uri), f && f.items.map((i) => i.at + i.action)]);
+  if (k === S.extraSig) return; // sama seperti tadi: jangan gambar ulang
+  S.extraSig = k;
   renderMain();
 }
 

@@ -323,6 +323,7 @@ button:active { transform: scale(0.92); }
 .enter > *:nth-child(4) { animation-delay: 0.15s; }
 .enter > *:nth-child(5) { animation-delay: 0.2s; }
 .enter > *:nth-child(n+6) { animation-delay: 0.25s; }
+.enter.still > * { animation: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(18px) scale(0.985); } }
 .results { animation: rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .stoppop { animation: pop 0.22s cubic-bezier(0.2, 1.2, 0.3, 1) both; transform-origin: top right; }
