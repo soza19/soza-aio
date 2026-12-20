@@ -505,5 +505,12 @@ html.pip #pip { display: flex; }
 #pip .pl1 { font-size: clamp(15px, 10.5vmin, 26px); font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35); }
 #pip .pl2 { margin-top: clamp(4px, 3.5vmin, 7px); font-size: clamp(10.5px, 8vmin, 15px); font-weight: 700; line-height: 1.25; color: rgba(255, 255, 255, 0.5); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; min-height: 1.25em; }
 #pip.idle .pl2 { font-size: clamp(10px, 6.8vmin, 12px); font-weight: 600; }
-#pip .sw { animation: pipsw 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@keyframes pipsw { from { opacity: 0; transform: translateY(10px); } }
+#pip .pbd2 { position: relative; }
+#pip .pl1, #pip .pl2 { transform-origin: 0 100%; }
+#pip .pl1.sw { animation: pipcur 0.6s 0.08s cubic-bezier(0.22, 1.1, 0.36, 1) both; }
+#pip .pl2.sw { animation: pipnxt 0.5s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+#pip .ghost { position: absolute; left: 0; right: 0; pointer-events: none; animation: pipout 0.32s cubic-bezier(0.4, 0, 0.8, 0.4) both; }
+@keyframes pipcur { from { opacity: 0.35; transform: translateY(1.5em) scale(0.6); filter: blur(2.5px); } 60% { filter: blur(0); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes pipnxt { from { opacity: 0; transform: translateY(0.9em); filter: blur(2px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes pipout { from { opacity: 1; transform: none; filter: blur(0); } to { opacity: 0; transform: translateY(-1.1em) scale(0.96); filter: blur(4px); } }
+@media (prefers-reduced-motion: reduce) { #pip .sw, #pip .ghost { animation: none; } }

@@ -45,7 +45,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-20.9'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-20.10'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -726,10 +726,19 @@ function pipBuild() {
     el('div', { class: 'pbd2' }, el('div', { class: 'pl1' }), el('div', { class: 'pl2' })));
   document.body.appendChild(pipEl);
 }
-function pipSwap(node, text) {
-  if (node.textContent === text) return;
+function pipSwap(node, text, kind) {
+  const old = node.textContent;
+  if (old === text) return;
+  // baris lama memudar ke atas (hantu) selagi baris baru naik/muncul
+  if (old && kind === 'cur' && !document.hidden) {
+    const g = node.cloneNode(true);
+    g.classList.remove('sw', 'cur', 'nxt'); g.classList.add('ghost');
+    g.style.top = `${node.offsetTop}px`;
+    node.parentNode.appendChild(g);
+    setTimeout(() => g.remove(), 520);
+  }
   node.textContent = text;
-  node.classList.remove('sw'); void node.offsetWidth; node.classList.add('sw');
+  node.classList.remove('sw', 'cur', 'nxt'); void node.offsetWidth; node.classList.add('sw', kind);
 }
 function pipTick() {
   const on = isPip();
@@ -754,17 +763,17 @@ function pipTick() {
     }
   }
   const l1 = q('.pl1'), l2 = q('.pl2');
-  if (!c) { pipSwap(l1, 'Nothing playing'); pipSwap(l2, 'Play something to see it here'); return; }
+  if (!c) { pipSwap(l1, 'Nothing playing', 'cur'); pipSwap(l2, 'Play something to see it here', 'nxt'); return; }
   const L = pipLy;
-  if (!L?.done) { pipSwap(l1, 'Loading lyrics…'); pipSwap(l2, ''); return; }
-  if (!L.lines) { pipSwap(l1, L.plain ? '♪' : 'No lyrics found'); pipSwap(l2, 'Enjoy the music'); return; }
+  if (!L?.done) { pipSwap(l1, 'Loading lyrics…', 'cur'); pipSwap(l2, '', 'nxt'); return; }
+  if (!L.lines) { pipSwap(l1, L.plain ? '♪' : 'No lyrics found', 'cur'); pipSwap(l2, 'Enjoy the music', 'nxt'); return; }
   const pp = curPos() + LYRIC_LEAD_MS;
   let idx = -1;
   for (let i = 0; i < L.lines.length; i++) if (L.lines[i].time <= pp) idx = i;
   if (idx === pipIdx) return;
   pipIdx = idx;
-  pipSwap(l1, idx < 0 ? '♪' : (L.lines[idx].text || '♪'));
-  pipSwap(l2, L.lines[idx + 1]?.text || '');
+  pipSwap(l1, idx < 0 ? '♪' : (L.lines[idx].text || '♪'), 'cur');
+  pipSwap(l2, L.lines[idx + 1]?.text || '', 'nxt');
 }
 try { window.addEventListener('resize', pipTick); } catch { /* ignore */ }
 setInterval(pipTick, 120);
