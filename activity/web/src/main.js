@@ -45,7 +45,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-20.3'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-20.4'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -336,7 +336,7 @@ function navBar() {
   if (!nav) {
     const lens = el('i', { class: 'lens' });
     nav = el('div', { class: 'nav' }, lens, NAV_TABS.map(([id, label, ic]) => {
-      const b = el('button', { 'data-id': id, onclick: () => goTab(id) }, el('span', {}), el('em', {}, label));
+      const b = el('button', { 'data-id': id, onclick: () => { if (!S.navT || Date.now() - S.navT > 500) goTab(id); } }, el('span', {}), el('em', {}, label));
       return b;
     }));
     S.navEl = nav;
@@ -352,29 +352,29 @@ function navBar() {
     const setHi = (i) => { nav.style.setProperty('--hi', i); [...nav.querySelectorAll('button')].forEach((b, n) => b.classList.toggle('hi', n === i)); };
     let down = null, moved = false;
     nav.addEventListener('pointerdown', (e) => {
-      if (isWide()) return;
+      if (isWide() || (e.pointerType === 'mouse' && e.button !== 0)) return;
       down = { x: e.clientX, id: e.pointerId }; moved = false;
+      try { nav.setPointerCapture(e.pointerId); } catch {}
       nav.classList.add('press');
       setHi(idxAt(e.clientX));
     });
     nav.addEventListener('pointermove', (e) => {
       if (!down || e.pointerId !== down.id) return;
-      if (!moved && Math.abs(e.clientX - down.x) > 6) {
-        moved = true; nav.classList.add('drag');
-        try { nav.setPointerCapture(e.pointerId); } catch {}
-      }
-      if (moved) { setLx(e.clientX); setHi(idxAt(e.clientX)); }
+      if (!moved && Math.abs(e.clientX - down.x) > 3) { moved = true; nav.classList.add('drag'); }
+      if (moved) setLx(e.clientX);
+      setHi(idxAt(e.clientX));
     });
     const end = (e, cancel) => {
       if (!down || e.pointerId !== down.id) return;
-      const wasMoved = moved, i = idxAt(e.clientX);
+      const i = idxAt(e.clientX);
       down = null; moved = false;
       nav.classList.remove('press', 'drag'); nav.style.removeProperty('--lx'); nav.querySelectorAll('button.hi').forEach((b) => b.classList.remove('hi'));
-      if (wasMoved && !cancel) goTab(NAV_TABS[i][0]);
+      if (!cancel) { S.navT = Date.now(); goTab(NAV_TABS[i][0]); }
     };
     nav.addEventListener('pointerup', (e) => end(e, false));
     nav.addEventListener('pointercancel', (e) => end(e, true));
-    nav.addEventListener('lostpointercapture', (e) => { if (down && e.pointerId === down.id && moved) end(e, true); });
+    nav.addEventListener('contextmenu', (e) => e.preventDefault());
+    nav.addEventListener('dragstart', (e) => e.preventDefault());
   }
   const idx = Math.max(0, NAV_TABS.findIndex(([id]) => id === S.tab));
   nav.style.setProperty('--i', idx);
