@@ -490,8 +490,8 @@ html.pip #pip { display: flex; }
 #pip .phd2 { display: flex; align-items: center; gap: clamp(6px, 4.5vmin, 10px); }
 #pip .pa2 { flex: 0 0 clamp(28px, 21vmin, 40px); width: clamp(28px, 21vmin, 40px); height: clamp(28px, 21vmin, 40px); border-radius: clamp(7px, 5vmin, 10px); background: #0a0a0a center/cover; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
 #pip .pm2 { flex: 1; min-width: 0; line-height: 1.2; }
-#pip .pm2 b { display: block; font-size: clamp(10.5px, 7.2vmin, 13.5px); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#pip .pm2 span { display: block; font-size: clamp(9.5px, 6.3vmin, 12px); color: rgba(255, 255, 255, 0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pip .pm2 > b { display: block; font-size: clamp(10.5px, 7.2vmin, 13.5px); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pip .pm2 > span { display: block; font-size: clamp(9.5px, 6.3vmin, 12px); color: rgba(255, 255, 255, 0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #pip .peq { --h: clamp(15px, 11vmin, 22px); --w: calc(var(--h) * 0.24); display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--w) * 0.7); height: var(--h); padding: 0 2px; }
 #pip.idle .peq { display: none; }
 #pip .peq b { display: block; width: var(--w); min-height: var(--w); height: 100%; border-radius: 999px; background: rgba(255, 255, 255, 0.88); animation: eqa 0.95s ease-in-out infinite; will-change: height; }
@@ -514,3 +514,5 @@ html.pip #pip { display: flex; }
 @keyframes pipnxt { from { opacity: 0; transform: translateY(0.9em); filter: blur(2px); } to { opacity: 1; transform: none; filter: blur(0); } }
 @keyframes pipout { from { opacity: 1; transform: none; filter: blur(0); } to { opacity: 0; transform: translateY(-0.9em) scale(0.97); filter: blur(3px); } }
 @media (prefers-reduced-motion: reduce) { #pip .sw, #pip .ghost { animation: none; } }
+#pip .pm2 > .mq { text-overflow: clip; }
+#pip .pm2 .mq span { display: inline-block; font: inherit; color: inherit; }

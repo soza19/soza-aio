@@ -45,7 +45,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-20.11'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-20.12'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -718,13 +718,19 @@ function fatal(title, text) {
 /* ---------- kartu mini (saat activity dikecilkan / di luar activity, seperti Diva) ---------- */
 const isPip = () => window.innerWidth <= 520 && window.innerHeight <= 300;
 const EQ = '<b></b><b></b><b></b>';
-let pipEl = null, pipKey = '', pipIdx = -9, pipLy = null;
+let pipEl = null, pipKey = '', pipIdx = -9, pipLy = null, pipWasOn = false;
 function pipBuild() {
   pipEl = el('div', { id: 'pip' },
     el('div', { class: 'pbgx' }),
     el('div', { class: 'phd2' }, el('div', { class: 'pa2' }), el('div', { class: 'pm2' }, el('b', {}), el('span', {})), el('i', { class: 'peq', html: EQ })),
     el('div', { class: 'pbd2' }, el('div', { class: 'pl1' }), el('div', { class: 'pl2' })));
   document.body.appendChild(pipEl);
+}
+// judul/artis panjang berjalan pelan (marquee) seperti di mini player
+function pipMq(node, text) {
+  node.classList.remove('run'); node.classList.add('mq');
+  node.dataset.t = text;
+  node.replaceChildren(el('span', {}, text));
 }
 function pipSwap(node, text, kind) {
   const old = node.textContent;
@@ -743,8 +749,9 @@ function pipSwap(node, text, kind) {
 function pipTick() {
   const on = isPip();
   document.documentElement.classList.toggle('pip', on);
-  if (!on) return;
+  if (!on) { pipWasOn = false; return; }
   if (!pipEl) pipBuild();
+  if (!pipWasOn) { pipWasOn = true; pipKey = ''; } // baru muncul: susun ulang supaya marquee terukur
   const c = cur(), sn = S.snap;
   const key = `${c?.uri || ''}|${sn?.paused ? 1 : 0}|${c?.artwork || ''}`;
   const q = (sel) => pipEl.querySelector(sel);
@@ -755,8 +762,9 @@ function pipTick() {
     q('.pbgx').style.cssText = c?.artwork ? bg(c.artwork) : '';
     q('.pa2').style.cssText = c?.artwork ? bg(c.artwork) : '';
     q('.pa2').innerHTML = c?.artwork ? '' : VINYL;
-    q('.pm2 b').textContent = c ? c.title : 'Nothing playing';
-    q('.pm2 span').textContent = c ? c.author : 'Soza Music';
+    pipMq(q('.pm2 > b'), c ? c.title : 'Nothing playing');
+    pipMq(q('.pm2 > span'), c ? c.author : 'Soza Music');
+    armMarquee();
     if (c && pipLy?.uri !== c.uri) {
       const mine = pipLy = { uri: c.uri, lines: null, plain: '', done: false };
       safe(() => api('/lyrics')).then((d) => { if (pipLy !== mine) return; mine.lines = d?.lines?.length ? d.lines : null; mine.plain = d?.plain || ''; mine.done = true; pipIdx = -9; });
