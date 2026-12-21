@@ -368,3 +368,5 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
   /* Poker */
   .pseats, .ptable { margin-top: 4px; width: 100%; max-width: 440px; } .pmine { width: 100%; margin-top: 4px; } .pbtns { margin-top: 8px; }
 }
+
+.pcard.face { background: #fff; border: 2px solid #cfcbe6; } .pcard.big.face { border-width: 3px; }

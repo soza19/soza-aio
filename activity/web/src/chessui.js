@@ -1,16 +1,5 @@
 // Tampilan Catur. Dipanggil dari ludoui.js; semua aturan ada di server (activity/chessMath.js).
-const PIECE = {
-  P: '<circle cx="22.5" cy="13" r="5.6"/><path d="M15.5 36c0-8 3-11 7-13 4 2 7 5 7 13z"/><rect x="12.5" y="35" width="20" height="4.4" rx="2.2"/>',
-  R: '<path d="M12 9h4.2v3.4h4V9h4.6v3.4h4V9H33v9H12z"/><path d="M14.5 18h16v16h-16z"/><rect x="11" y="33.5" width="23" height="5.6" rx="1.6"/>',
-  B: '<circle cx="22.5" cy="8.6" r="3.2"/><path d="M22.5 12c5.4 4 8.4 8.2 8.4 13 0 3.6-2.4 5.8-3.6 8.2h-9.6c-1.2-2.4-3.6-4.6-3.6-8.2 0-4.8 3-9 8.4-13z"/><rect x="12.5" y="33.5" width="20" height="5.4" rx="2"/>',
-  N: '<path d="M22 9c11 1 17 9 16 30H14.6c0-9 8-9 7-21-2 .8-1 4-4.4 6-2.4 1.6-5.4 4.4-6.4 6.4-1.4-2 .6-4.2.4-6 1.6-2.6 4.6-4.6 5.4-7.2-.6-1.4-1.4-2.4-1.4-2.4 1.6-1.2 4.4-4 6.2-4z"/>',
-  Q: '<path d="M9 35.5 7.2 16l8 9.6 3-14.4 4.3 14 4.3-14 3 14.4 8-9.6L36 35.5z"/><circle cx="7" cy="14" r="2.5"/><circle cx="15.2" cy="9.6" r="2.5"/><circle cx="22.5" cy="8" r="2.5"/><circle cx="29.8" cy="9.6" r="2.5"/><circle cx="38" cy="14" r="2.5"/><rect x="10" y="34.5" width="25" height="5" rx="2"/>',
-  K: '<rect x="20.9" y="2.6" width="3.2" height="11" rx="1"/><rect x="17" y="6.4" width="11" height="3.2" rx="1"/><path d="M22.5 14c-5.4 0-10.4 4-10.4 10.2 0 4.6 3 7 4.2 8-1 3-3.2 3.6-3.2 6h19c0-2.4-2.2-3-3.2-6 1.2-1 4.2-3.4 4.2-8C32.9 18 27.9 14 22.5 14z"/>'
-};
-const pieceSvg = (code, cls = '') => {
-  const white = code[0] === 'w';
-  return `<svg viewBox="0 0 45 45" class="cpc ${cls}" style="fill:${white ? '#fdfdfb' : '#2a2a3a'};stroke:${white ? '#1b1b28' : '#05050c'};stroke-width:1.7;stroke-linejoin:round">${PIECE[code[1]]}${white ? '' : '<path d="M14 33.6h17" style="stroke:#8d8da6;stroke-width:1;fill:none"/>'}</svg>`;
-};
+import { pieceSvg } from './chesspieces.js';
 const VALUE = { P: 1, N: 3, B: 3, R: 5, Q: 9 };
 const START_COUNT = { P: 8, N: 2, B: 2, R: 2, Q: 1 };
 const fmt = (ms) => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };

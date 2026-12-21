@@ -1,3 +1,4 @@
+import { cardFace } from './pokercards.js';
 // Tampilan Poker (Texas Hold'em tanpa taruhan). Dipanggil dari ludoui.js; aturan ada di server (activity/pokerMath.js).
 const SUIT = {
   h: 'M12 21C5 15 2 11.5 2 8a5 5 0 0 1 10-1.5A5 5 0 0 1 22 8c0 3.5-3 7-10 13z',
@@ -16,6 +17,7 @@ export function pokerReset() { S.timers.forEach(clearTimeout); S = fresh(); }
 function card(h, code, cls = '', delay = 0) {
   if (!code) return h('div', { class: `pcard back ${cls}`, style: delay ? `animation-delay:${delay}ms` : '' }, h('i', {}));
   const col = code[1] === 'h' || code[1] === 'd' ? 'red' : 'blk';
+  if (!cls.includes('sm')) return h('div', { class: `pcard face ${cls}`, style: delay ? `animation-delay:${delay}ms` : '', html: cardFace(code) });
   return h('div', { class: `pcard ${col} ${cls}`, style: delay ? `animation-delay:${delay}ms` : '' },
     h('b', { class: 'pr' }, rankTxt(code[0])), h('span', { class: 'ps', html: suitSvg(code[1]) }), h('span', { class: 'pbig', html: suitSvg(code[1]) }));
 }
