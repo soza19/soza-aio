@@ -2,6 +2,7 @@
 // Aturan permainan ada di server (activity/ludoMath.js); file ini hanya menggambar dan mengirim aksi.
 import { play, isMuted, toggleMute } from './sound.js';
 import { snakesDraw, snakesReset } from './snakesui.js';
+import { unoDraw, unoReset } from './unoui.js';
 import { t, getLang, setLang, onLang, LANGS } from './i18n.js';
 
 const h = (tag, props = {}, ...kids) => {
@@ -19,7 +20,7 @@ const h = (tag, props = {}, ...kids) => {
 
 const COLORS = ['r', 'g', 'y', 'b'];
 const START = { r: 0, g: 13, y: 26, b: 39 };
-const CSS = { r: '#e8323c', g: '#2fae45', y: '#f8c21b', b: '#1f7fe3' };
+const CSS = { r: '#e8323c', g: '#2fae45', y: '#f8c21b', b: '#1f7fe3', p: '#8e4fd6', o: '#ef7d1a' };
 const PAWN = { r: ['#ff8a92', '#d11f2d'], g: ['#7ff08a', '#14852a'], y: ['#ffe680', '#d29a07'], b: ['#8cc8ff', '#1259c0'] };
 const HOLE = { r: '#f7a3a8', g: '#9ee3a8', y: '#fbe39a', b: '#a6cdf8' };
 const BASE0 = { r: [0, 0], g: [0, 9], y: [9, 9], b: [9, 0] }; // [baris, kolom] pojok kiri-atas kandang
@@ -55,7 +56,7 @@ function pawnXY(color, p, i) {
 }
 
 const GAMES = [
-  { id: 'ludo', ready: true }, { id: 'snakes', ready: true }, { id: 'uno', ready: false }, { id: 'chess', ready: false }, { id: 'poker', ready: false }
+  { id: 'ludo', ready: true }, { id: 'snakes', ready: true }, { id: 'uno', ready: true }, { id: 'chess', ready: false }, { id: 'poker', ready: false }
 ];
 const GAME_ICON = {
   ludo: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2" fill="#e8323c"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#2fae45"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#1f7fe3"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#f8c21b"/></svg>',
@@ -207,7 +208,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
     } catch (e) { toast(e.message); toLobby(); }
   }
   function toLobby() {
-    clearTimeout(L.stepT); snakesReset(); L.hear = false; L.lastN = -1; L.prevStatus = null; L.prevTurn = null;
+    clearTimeout(L.stepT); snakesReset(); unoReset(); L.hear = false; L.lastN = -1; L.prevStatus = null; L.prevTurn = null;
     L.screen = 'lobby'; L.id = null; L.room = null; L.rev = -1; L.built = false; L.tkEls = {}; L.disp = {};
     drawLobby();
     pollLobby(true);
@@ -254,7 +255,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
     L.room = v; L.rev = v.rev;
     L.screen = 'room';
     if (first || L.gen === 0 || L.polling !== L.id) { L.polling = L.id; pollRoom(); }
-    if (v.status === 'waiting') { L.hear = false; L.lastN = -1; L.built = false; clearTimeout(L.stepT); snakesReset(); L.tkEls = {}; L.disp = {}; drawWaiting(); }
+    if (v.status === 'waiting') { L.hear = false; L.lastN = -1; L.built = false; clearTimeout(L.stepT); snakesReset(); unoReset(); L.tkEls = {}; L.disp = {}; drawWaiting(); }
     else if (L.game === 'ludo') drawBoard();
     else drawGame();
   }
@@ -314,8 +315,8 @@ export function createLudo({ api, toast, sdk, onExit }) {
     const n = Object.keys(by).length;
     const seats = cols.map((k) => {
       const p = by[k];
-      if (!p) return h('button', { class: `lseat ${k} empty`, disabled: !you.playing, onclick: () => act('color', { color: k }) },
-        h('div', { class: 'lav empty' }, h('span', {}, '+')), h('b', {}, t('empty')), h('span', { class: 'lst' }, t('cc')[k] || ''));
+      if (!p) return h('button', { class: `lseat ${k} lempty`, disabled: !you.playing, onclick: () => act('color', { color: k }) },
+        h('div', { class: 'lav lempty' }, h('span', {}, '+')), h('b', {}, t('empty')), h('span', { class: 'lst' }, t('cc')[k] || ''));
       return h('div', { class: `lseat ${k}` }, p.host && h('span', { class: 'lcrown', html: ICON.crown }), avatar(p, 64), h('b', {}, p.id === you.id ? t('you') : p.name), h('span', { class: 'lst' }, t('ready')));
     });
     const act1 = you.playing
@@ -502,7 +503,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
   }
 
   function drawGame() {
-    snakesDraw({ h, put, head, backBtn, soundBtn, globeBtn, avatar, t, play, me, act, confirmLeave, winOverlay, toLobby, L, CSS, diceEl, pawnSvg, isMuted }, L.room);
+    (L.game === 'uno' ? unoDraw : snakesDraw)({ h, put, head, backBtn, soundBtn, globeBtn, avatar, t, play, me, act, confirmLeave, winOverlay, toLobby, L, CSS, diceEl, pawnSvg, isMuted }, L.room);
   }
 
   function redraw() {

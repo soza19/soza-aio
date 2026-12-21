@@ -25,6 +25,7 @@ function noise(c, { t = 0, d = 0.05, v = 0.25, hp = 1500 }) {
 }
 const SOUNDS = {
   dice: (c) => { for (let i = 0; i < 7; i++) noise(c, { t: i * 0.055, d: 0.04, v: 0.22, hp: 900 + (i % 3) * 600 }); tone(c, { f: 150, f2: 70, t: 0.4, d: 0.12, type: 'triangle', v: 0.3 }); },
+  card: (c) => { noise(c, { d: 0.07, v: 0.22, hp: 2500 }); tone(c, { f: 300, f2: 200, d: 0.06, type: 'triangle', v: 0.1 }); },
   step: (c) => tone(c, { f: 620, f2: 520, d: 0.05, type: 'triangle', v: 0.16 }),
   capture: (c) => { tone(c, { f: 520, f2: 110, d: 0.4, type: 'sawtooth', v: 0.16 }); noise(c, { t: 0.02, d: 0.12, v: 0.15, hp: 600 }); },
   home: (c) => [523, 659, 784, 1047].forEach((f, i) => tone(c, { f, t: i * 0.08, d: 0.16, type: 'triangle', v: 0.2 })),
