@@ -122,13 +122,12 @@ export function unoDraw(c, v) {
 
   c.put(
     c.head(c.backBtn(() => c.confirmLeave(v)), h('div', { class: 'lcenter' }, h('div', { class: 'llogo sm' }, t('g_uno'))), h('div', { class: 'lbtns' }, c.soundBtn(), c.globeBtn())),
-    h('div', { class: 'uopps' }, oppEls),
-    h('div', { class: 'utable' }, deck, h('div', { class: 'umid' }, topEl, dirEl)),
-    h('div', { class: 'lfoot ltext' }, msg),
+    h('div', { class: 'lgrid' }, h('div', { class: 'lmain' }, h('div', { class: 'uopps' }, oppEls), h('div', { class: 'utable' }, deck, h('div', { class: 'umid' }, topEl, dirEl))),
+    h('div', { class: 'lside' }, h('div', { class: 'lfoot ltext' }, msg),
     h('div', { class: `umine${myTurn ? ' turn' : ''}` },
       h('div', { class: 'umeta' }, c.avatar(mineP || { name: '?', color: 'r' }, 30), h('b', {}, t('you')), h('small', {}, t('uCards', { n: (st.hand || []).length })), myTurn && h('div', { class: 'ltimer' }, h('i', {})),
         st.canPass && h('button', { class: 'lbtn orange sm', onclick: () => act({ type: 'pass' }) }, t('uPass'))),
-      h('div', { class: 'uhand' }, handEls)),
+      h('div', { class: 'uhand' }, handEls)))),
     picker, winner && c.winOverlay(v, winner));
   const bar = document.querySelector('#ludo .ltimer i');
   if (bar && v.ttl) { bar.style.transition = 'none'; bar.style.width = `${Math.min(100, (v.ttl / 30000) * 100)}%`; void bar.offsetWidth; bar.style.transition = `width ${v.ttl}ms linear`; bar.style.width = '0%'; }

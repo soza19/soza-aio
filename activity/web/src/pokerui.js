@@ -88,12 +88,13 @@ export function pokerDraw(c, v) {
 
   c.put(
     c.head(c.backBtn(() => c.confirmLeave(v)), h('div', { class: 'lcenter' }, h('div', { class: 'llogo sm' }, t('g_poker'))), h('div', { class: 'lbtns' }, c.soundBtn(), c.globeBtn())),
-    h('div', { class: 'pseats' }, opps.map(seat)),
-    h('div', { class: 'ptable' }, h('div', { class: 'pstreet' }, street), h('div', { class: 'pboard' }, slots)),
-    h('div', { class: 'lfoot ltext' }, msg),
-    h('div', { class: `pmine${myTurn ? ' turn' : ''}${folded ? ' off' : ''}` },
-      h('div', { class: 'phand' }, mineCards), h('div', { class: 'pinfo' }, info), myTurn && h('div', { class: 'ltimer' }, h('i', {}))),
-    buttons, panel);
+    h('div', { class: 'lgrid' },
+      h('div', { class: 'lmain' }, h('div', { class: 'pseats' }, opps.map(seat)),
+        h('div', { class: 'ptable' }, h('div', { class: 'pstreet' }, street), h('div', { class: 'pboard' }, slots))),
+      h('div', { class: 'lside' }, h('div', { class: 'lfoot ltext' }, msg),
+        h('div', { class: `pmine${myTurn ? ' turn' : ''}${folded ? ' off' : ''}` },
+          h('div', { class: 'phand' }, mineCards), h('div', { class: 'pinfo' }, info), myTurn && h('div', { class: 'ltimer' }, h('i', {}))),
+        buttons, panel)));
   const bar = document.querySelector('#ludo .ltimer i');
   if (bar && v.ttl) { bar.style.transition = 'none'; bar.style.width = `${Math.min(100, (v.ttl / 20000) * 100)}%`; void bar.offsetWidth; bar.style.transition = `width ${v.ttl}ms linear`; bar.style.width = '0%'; }
   S.ready = true;

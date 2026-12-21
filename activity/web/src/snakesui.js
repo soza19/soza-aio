@@ -151,9 +151,8 @@ export function snakesDraw(c, v) {
   const winner = v.status === 'finished' && v.players.find((p) => p.id === v.winner);
   c.put(
     c.head(c.backBtn(() => c.confirmLeave(v)), h('div', { class: 'lcenter' }, h('div', { class: 'llogo sm' }, t('g_snakes'))), h('div', { class: 'lbtns' }, c.soundBtn(), c.globeBtn())),
-    h('div', { class: 'spl', style: `--n:${Math.max(2, cards.length)}` }, cards),
-    S.el,
-    h('div', { class: 'sdicebar' }, dice, h('div', { class: 'lfoot ltext' }, msg)),
+    h('div', { class: 'lgrid' }, h('div', { class: 'lmain' }, S.el),
+      h('div', { class: 'lside' }, h('div', { class: 'spl', style: `--n:${Math.max(2, cards.length)}` }, cards), h('div', { class: 'sdicebar' }, dice, h('div', { class: 'lfoot ltext' }, msg)))),
     winner && c.winOverlay(v, winner));
   // timer
   const bar = document.querySelector('#ludo .ltimer i');

@@ -139,8 +139,8 @@ export function chessDraw(c, v) {
 
   c.put(
     c.head(c.backBtn(() => c.confirmLeave(v)), h('div', { class: 'lcenter' }, h('div', { class: 'llogo sm' }, t('g_chess'))), h('div', { class: 'lbtns' }, c.soundBtn(), c.globeBtn())),
-    top, board, bottom,
-    h('div', { class: 'lfoot ltext' }, status), buttons, moves, promoBox, confirm, end);
+    h('div', { class: 'lgrid' }, h('div', { class: 'lmain' }, top, board, bottom), h('div', { class: 'lside' }, h('div', { class: 'lfoot ltext' }, status), buttons, moves)),
+    promoBox, confirm, end);
   const mv = document.querySelector('#ludo .cmoves'); if (mv) mv.scrollLeft = mv.scrollWidth;
 
   // jam berjalan (lokal, dikoreksi tiap data baru dari server)

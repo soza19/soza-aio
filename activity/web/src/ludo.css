@@ -345,3 +345,26 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 .presult { margin: 10px auto 0; width: calc(100% - 28px); max-width: 420px; padding: 14px 12px 14px; border-radius: 22px; background: linear-gradient(#5b52e6, #2c2491); border: 4px solid #fff; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.4); text-align: center; color: #fff; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .presult.mine { background: linear-gradient(#58dc5f, #14742a); } .presult .ltitle { font-size: 24px; } .presult .lactions { width: 100%; margin: 4px 0 0; }
 .psub { font-weight: 800; font-size: 15px; }
+
+/* ===== Layar lebar / landscape: papan di kiri, info dan tombol di kanan ===== */
+.lgrid, .lmain, .lside { display: contents; }
+:where(#ludo) :where(.lmain, .lside) > * { max-width: 640px; margin-left: auto; margin-right: auto; }
+@media (orientation: landscape) and (min-width: 700px) {
+  #ludo .lhead { padding-top: calc(env(safe-area-inset-top, 0px) + 10px); }
+  #ludo .lgrid { margin-top: 8px !important; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; width: calc(100% - 28px); max-width: 1040px; margin-left: auto; margin-right: auto; align-items: center; }
+  #ludo .lmain, #ludo .lside { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
+  #ludo .lside > * { width: 100%; max-width: 440px; }
+  /* Catur */
+  .lmain { --cb: clamp(220px, calc(100vh - 170px), 560px); }
+  .cboard, .cstrip { width: var(--cb); }
+  .cmoves { flex-wrap: wrap; white-space: normal; max-height: 30vh; overflow-y: auto; width: 100%; }
+  /* Ular Tangga */
+  .sboard { --sw: clamp(220px, min(calc(50vw - 40px), calc((100vh - 90px) * 10 / 11)), 560px); margin-top: 0; }
+  .spl { width: 100%; margin-top: 0; }
+  .sdicebar { margin-top: 10px; }
+  /* Uno */
+  .utable { margin: 10px 0 6px; } .uopps { padding-top: 0; }
+  .umine { max-width: 440px; } .uhand { min-height: 130px; padding-top: 18px; }
+  /* Poker */
+  .pseats, .ptable { margin-top: 4px; width: 100%; max-width: 440px; } .pmine { width: 100%; margin-top: 4px; } .pbtns { margin-top: 8px; }
+}
