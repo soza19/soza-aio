@@ -37,6 +37,13 @@ function face(h, card, cls = '') {
   const corner = col === 'w' ? (v === '4' ? '+4' : '★') : (v === 'S' || v === 'R' ? '' : sym(v));
   return h('div', { class: `ucard ${col}${v.length ? ' v' + v : ''} ${cls}` }, h('b', { class: 'uc1' }, corner), h('div', { class: 'uoval' }, mid), h('b', { class: 'uc2' }, corner));
 }
+function fanCards(h, n) {
+  const k = Math.min(n, 12), spread = Math.min(84, 9 * k);
+  return Array.from({ length: k }, (_, i) => {
+    const r = k === 1 ? 0 : -spread / 2 + (spread * i) / (k - 1);
+    const el = back(h); el.style.setProperty('--r', `${r.toFixed(1)}deg`); el.style.zIndex = String(i); return el;
+  });
+}
 const back = (h, cls = '') => h('div', { class: `ucard back ${cls}` }, h('div', { class: 'uoval' }, h('span', {}, 'UNO')));
 
 function evText(c, v) {
@@ -82,6 +89,7 @@ export function unoDraw(c, v) {
   const oppEls = opps.map((p) => {
     const n = st.counts[p.id] ?? 0, turn = playing && v.turnId === p.id;
     return h('div', { 'data-id': p.id, class: `uopp ${turn ? 'turn' : ''}${p.left ? ' off' : ''}` },
+      h('div', { class: 'ufan' }, fanCards(h, p.left ? 0 : n)),
       c.avatar(p, 40), h('b', {}, p.name), h('small', {}, p.left ? t('left') : t('uCards', { n })),
       !p.left && n === 1 && h('span', { class: 'uone' }, t('uOne')),
       turn && h('div', { class: 'ltimer' }, h('i', {})));

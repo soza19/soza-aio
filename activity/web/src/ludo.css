@@ -299,3 +299,8 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 .ltk.hop svg { animation: lstephop 0.3s ease-out; }
 @keyframes lstephop { 0% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.12, 0.85); } 50% { transform: translateY(-48%) scale(0.95, 1.1); } 85% { transform: translateY(0) scale(1.1, 0.88); } 100% { transform: translateY(0) scale(1, 1); } }
 .ufly { filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35)); }
+
+/* kipas kartu lawan (Uno) */
+.ufan { position: relative; width: 100%; height: 58px; margin-bottom: 2px; }
+.ufan .ucard { position: absolute; left: 50%; bottom: 0; width: 34px; height: 50px; border-width: 2px; border-radius: 6px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); transform-origin: 50% 135%; transform: translateX(-50%) rotate(var(--r, 0deg)); }
+.ufan .ucard span { font-size: 7px; text-shadow: none; }
