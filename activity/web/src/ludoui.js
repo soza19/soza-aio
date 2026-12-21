@@ -108,7 +108,7 @@ function avatar(p, size) {
 /* ---------- menu bahasa ---------- */
 function openLangSheet() {
   document.querySelector('.lsheet-wrap')?.remove();
-  const wrap = h('div', { class: 'lsheet-wrap' });
+  const wrap = h('div', { class: `lsheet-wrap${document.documentElement.dataset.app === 'hub' ? ' glass' : ''}` });
   const close = () => { wrap.classList.add('out'); setTimeout(() => wrap.remove(), 160); off(); };
   const draw = () => {
     wrap.replaceChildren(

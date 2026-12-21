@@ -167,3 +167,20 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 .hcards { width: calc(100% - 32px) !important; }
 .hdot { display: none; }
 .lbtns { display: flex; gap: 8px; }
+
+/* menu bahasa gaya kaca (dibuka dari hub) */
+.lsheet-wrap.glass { font: 15px/1.35 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.glass .lsheet-bg { background: rgba(4, 8, 16, 0.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.glass .lsheet { background: linear-gradient(135deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.05) 40%, rgba(160, 205, 255, 0.1)), rgba(14, 22, 36, 0.78); border: 1px solid rgba(255, 255, 255, 0.18); border-bottom: 0; border-radius: 28px 28px 0 0; -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%); box-shadow: inset 1.5px 1.5px 0.5px -0.5px rgba(255, 255, 255, 0.65), inset 0 0 26px rgba(255, 255, 255, 0.05), 0 -10px 40px rgba(0, 0, 0, 0.5); }
+.glass .lgrab { background: rgba(255, 255, 255, 0.35); }
+.glass .ltitle { font-size: 20px; font-weight: 800; text-shadow: none; }
+.glass .lround { border: 1px solid rgba(255, 255, 255, 0.2); background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06)); box-shadow: inset 1.5px 1.5px 0.5px -0.5px rgba(255, 255, 255, 0.6), 0 6px 16px rgba(0, 0, 0, 0.3); border-radius: 50%; }
+.glass .lround.blue { background: linear-gradient(135deg, rgba(90, 169, 255, 0.55), rgba(40, 70, 140, 0.3)); }
+.glass .lround:active { transform: scale(0.94); }
+.glass .lcard.lang { background: linear-gradient(135deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04)); color: #f5eff5; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 20px; box-shadow: inset 1.5px 1.5px 0.5px -0.5px rgba(255, 255, 255, 0.45); outline: 0; }
+.glass .lcard.lang.sel { border-color: rgba(122, 184, 245, 0.8); background: linear-gradient(135deg, rgba(122, 184, 245, 0.28), rgba(122, 184, 245, 0.08)); }
+.glass .lgrow b { color: #f5eff5; font-weight: 700; } .glass .lgrow span { color: #a9b6c9; font-weight: 400; }
+.glass .lradio { border: 2px solid rgba(255, 255, 255, 0.35); }
+.glass .lang.sel .lradio { background: #7ab8f5; border-color: #7ab8f5; }
+.glass .lsheet .lbtn { border: 0 !important; height: 46px; border-radius: 23px; background: linear-gradient(135deg, rgba(190, 225, 255, 0.95), rgba(106, 169, 234, 0.9)); color: #0a1a2b; text-shadow: none; font-size: 16px; font-weight: 800; box-shadow: inset 1.5px 1.5px 0.5px -0.5px rgba(255, 255, 255, 0.9), 0 8px 22px rgba(106, 169, 234, 0.4); letter-spacing: 0; }
+.glass .lsheet .lbtn:active { transform: scale(0.98); }
