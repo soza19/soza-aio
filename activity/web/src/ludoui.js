@@ -1,6 +1,7 @@
 // Hub (pilih Musik / Ludo) + seluruh tampilan Ludo: lobi, ruang tunggu, papan, menu bahasa.
 // Aturan permainan ada di server (activity/ludoMath.js); file ini hanya menggambar dan mengirim aksi.
 import { play, isMuted, toggleMute } from './sound.js';
+import { snakesDraw, snakesReset } from './snakesui.js';
 import { t, getLang, setLang, onLang, LANGS } from './i18n.js';
 
 const h = (tag, props = {}, ...kids) => {
@@ -53,6 +54,16 @@ function pawnXY(color, p, i) {
   return CENTER[color];
 }
 
+const GAMES = [
+  { id: 'ludo', ready: true }, { id: 'snakes', ready: true }, { id: 'uno', ready: false }, { id: 'chess', ready: false }, { id: 'poker', ready: false }
+];
+const GAME_ICON = {
+  ludo: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2" fill="#e8323c"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#2fae45"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#1f7fe3"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#f8c21b"/></svg>',
+  snakes: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-width="2.4"><path d="M5 21V6M11 21V6M5 9h6M5 14h6M5 19h6" stroke="#b8793a"/><path d="M15 20c5 0 5-5 2-6s-3-3 1-4" stroke="#2fae45" stroke-width="3"/></svg>',
+  uno: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3" fill="#e8323c" stroke="#fff" stroke-width="1.5"/><ellipse cx="12" cy="12" rx="4" ry="6" fill="#fff" transform="rotate(30 12 12)"/></svg>',
+  chess: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3a3 3 0 0 1 1.7 5.5C15.5 10 16 12 16 14h2v3H6v-3h2c0-2 .5-4 2.3-5.5A3 3 0 0 1 12 3z"/><rect x="5" y="18" width="14" height="3" rx="1"/></svg>',
+  poker: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="13" height="18" rx="2.5" fill="#fff"/><path d="M10.5 8c2 2 3 3 3 4.5a1.8 1.8 0 0 1-3 1.2 1.8 1.8 0 0 1-3-1.2c0-1.5 1-2.5 3-4.5z" fill="#222"/></svg>'
+};
 const ICON = {
   globe: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
   back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -150,7 +161,7 @@ export function createHub({ onMusic, onLudo, info }) {
     h('div', { class: 'hcards' },
       h('button', { class: 'hglass hact music', onclick: onMusic }, stats.music?.active && h('span', { class: 'hlab' }, t('active')), h('div', { class: 'hglass hic', html: HUB_ICON.music }), h('b', {}, t('music')), h('span', { class: 'hdesc' }, t('musicDesc')),
         row(stats.music ? `${t('listening', { n: stats.music.listeners })} · ${stats.music.title || t('idle')}` : ''), h('span', { class: 'hglass hgo', html: HUB_ICON.arrow })),
-      h('button', { class: 'hglass hact ludo', onclick: onLudo }, h('div', { class: 'hglass hic', html: HUB_ICON.dice }), h('b', {}, t('ludo')), h('span', { class: 'hdesc' }, t('ludoDesc')),
+      h('button', { class: 'hglass hact ludo', onclick: onLudo }, h('div', { class: 'hglass hic', html: HUB_ICON.dice }), h('b', {}, t('games')), h('span', { class: 'hdesc' }, t('gamesDesc')),
         row(stats.ludo ? t('ludoStats', stats.ludo) : ''), h('span', { class: 'hglass hgo', html: HUB_ICON.arrow })))
   ].filter(Boolean));
   onLang(() => { if (!root.hidden) draw(); });
@@ -167,9 +178,10 @@ export function createHub({ onMusic, onLudo, info }) {
 export function createLudo({ api, toast, sdk, onExit }) {
   const root = h('div', { id: 'ludo', hidden: true });
   document.body.append(root);
-  const L = { on: false, gen: 0, screen: 'lobby', lobby: null, id: null, room: null, rev: -1, busy: false, built: false, disp: {}, tkEls: {}, stepT: 0, lastN: -1, evAt: 0, ev: '', timerKey: '' };
+  const L = { game: 'ludo', on: false, gen: 0, screen: 'lobby', lobby: null, id: null, room: null, rev: -1, busy: false, built: false, disp: {}, tkEls: {}, stepT: 0, lastN: -1, evAt: 0, ev: '', timerKey: '' };
   const put = (...k) => root.replaceChildren(...k.flat().filter(Boolean));
   const me = () => L.room?.you?.id || L.lobby?.you || null;
+  const P = (n, g = L.game) => (g === 'ludo' ? `/ludo/${n}` : `/g/${g}/${n}`);
 
   /* ----- jaringan ----- */
   const call = async (path, body) => {
@@ -180,7 +192,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
     finally { L.busy = false; }
   };
   async function act(name, body = {}) {
-    const res = await call(`/ludo/${name}`, { id: L.id, ...body });
+    const res = await call(P(name), { id: L.id, ...body });
     if (!res) return;
     if (res.left) return toLobby();
     applyRoom(res);
@@ -189,13 +201,13 @@ export function createLudo({ api, toast, sdk, onExit }) {
     L.id = id; L.rev = -1; L.room = null; L.screen = 'room'; L.built = false;
     put(h('div', { class: 'lload ltext' }, t('loading')));
     try {
-      const v = await api(`/ludo/room?id=${encodeURIComponent(id)}`);
+      const v = await api(`${P('room')}?id=${encodeURIComponent(id)}`);
       if (v.gone) { toast(t('roomGone')); return toLobby(); }
       applyRoom(v);
     } catch (e) { toast(e.message); toLobby(); }
   }
   function toLobby() {
-    clearTimeout(L.stepT); L.hear = false; L.lastN = -1; L.prevStatus = null; L.prevTurn = null;
+    clearTimeout(L.stepT); snakesReset(); L.hear = false; L.lastN = -1; L.prevStatus = null; L.prevTurn = null;
     L.screen = 'lobby'; L.id = null; L.room = null; L.rev = -1; L.built = false; L.tkEls = {}; L.disp = {};
     drawLobby();
     pollLobby(true);
@@ -206,7 +218,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
       if (!L.on || gen !== L.gen) return;
       if (!document.hidden || first) {
         try {
-          const lob = await api('/ludo/lobby');
+          const lob = await api(P('lobby'));
           if (gen !== L.gen) return;
           const changed = JSON.stringify(lob) !== JSON.stringify(L.lobby);
           L.lobby = lob;
@@ -226,7 +238,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
       if (!L.on || gen !== L.gen) return;
       if (!document.hidden) {
         try {
-          const v = await api(`/ludo/room?id=${encodeURIComponent(L.id)}&rev=${L.rev}`);
+          const v = await api(`${P('room')}?id=${encodeURIComponent(L.id)}&rev=${L.rev}`);
           if (gen !== L.gen) return;
           if (v.gone) { toast(t('roomGone')); return toLobby(); }
           if (!v.same) applyRoom(v);
@@ -242,8 +254,9 @@ export function createLudo({ api, toast, sdk, onExit }) {
     L.room = v; L.rev = v.rev;
     L.screen = 'room';
     if (first || L.gen === 0 || L.polling !== L.id) { L.polling = L.id; pollRoom(); }
-    if (v.status === 'waiting') { L.hear = false; L.lastN = -1; L.built = false; clearTimeout(L.stepT); L.tkEls = {}; L.disp = {}; drawWaiting(); }
-    else drawBoard();
+    if (v.status === 'waiting') { L.hear = false; L.lastN = -1; L.built = false; clearTimeout(L.stepT); snakesReset(); L.tkEls = {}; L.disp = {}; drawWaiting(); }
+    else if (L.game === 'ludo') drawBoard();
+    else drawGame();
   }
 
   /* ----- kerangka ----- */
@@ -257,19 +270,35 @@ export function createLudo({ api, toast, sdk, onExit }) {
     const hostP = r.players[0];
     let btn;
     if (mineHere) btn = h('button', { class: 'lbtn green sm', onclick: () => openRoom(r.id) }, t('join'));
-    else if (r.status === 'waiting' && n < r.max) btn = h('button', { class: 'lbtn green sm', onclick: async () => { const v = await call('/ludo/join', { id: r.id }); if (v) { L.id = r.id; L.rev = -1; applyRoom(v); } } }, t('join'));
+    else if (r.status === 'waiting' && n < r.max) btn = h('button', { class: 'lbtn green sm', onclick: async () => { const v = await call(P('join'), { id: r.id }); if (v) { L.id = r.id; L.rev = -1; applyRoom(v); } } }, t('join'));
     else if (r.status === 'waiting') btn = h('button', { class: 'lbtn grey sm', disabled: true }, t('full'));
     else btn = h('button', { class: 'lbtn blue sm', onclick: () => openRoom(r.id) }, t('watch'));
     return h('div', { class: 'lcard room' }, avatar(hostP || { name: r.host, color: 'r' }, 46),
-      h('div', { class: 'lm' }, h('b', {}, r.name), h('div', { class: 'ldots' }, COLORS.map((k) => h('i', { style: `background:${r.players.some((p) => p.color === k) ? CSS[k] : '#d9ccaa'}` })), h('span', {}, `${n}/${r.max} · ${r.host}`))), btn);
+      h('div', { class: 'lm' }, h('b', {}, r.name), h('div', { class: 'ldots' }, Array.from({ length: r.max }, (_, i) => h('i', { style: `background:${r.players[i] ? (CSS[r.players[i].color] || '#6a5de0') : '#d9ccaa'}` })), h('span', {}, `${n}/${r.max} · ${r.host}`))), btn);
+  }
+  function gameTabs() {
+    return h('div', { class: 'lgtabs' }, GAMES.map((g) => h('button', { class: `lgt${g.id === L.game ? ' sel' : ''}${g.ready ? '' : ' dis'}`, disabled: !g.ready, onclick: () => switchGame(g.id) },
+      h('span', { class: 'lgi', html: GAME_ICON[g.id] }), h('b', {}, t('g_' + g.id)), !g.ready && h('small', {}, t('soon')))));
+  }
+  function switchGame(id) {
+    if (id === L.game) return;
+    L.game = id; L.lobby = null; L.rev = -1;
+    drawLobby(); pollLobby(true);
+  }
+  async function resumeMine() {
+    const ready = GAMES.filter((g) => g.ready);
+    const res = await Promise.all(ready.map((g) => api(P('lobby', g.id)).then((l) => l.mine && { id: g.id, room: l.mine }).catch(() => null)));
+    const hit = res.find(Boolean);
+    if (hit) { L.game = hit.id; return openRoom(hit.room); }
+    pollLobby(true);
   }
   function drawLobby() {
     if (L.screen !== 'lobby') return;
     const lob = L.lobby;
-    const kids = [head(backBtn(() => { stop(); onExit(); }), h('div', { class: 'llogo' }, t('ludo')), globeBtn())];
+    const kids = [head(backBtn(() => { stop(); onExit(); }), h('div', { class: 'llogo' }, t('games')), globeBtn()), gameTabs()];
     if (lob?.error) kids.push(h('div', { class: 'lcard lnote' }, lob.error));
     else {
-      kids.push(h('div', { class: 'lpanel' }, h('button', { class: 'lbtn orange big', onclick: async () => { const v = await call('/ludo/create', {}); if (v) { L.id = v.id; L.rev = -1; applyRoom(v); } } }, t('create'))));
+      kids.push(h('div', { class: 'lpanel' }, h('button', { class: 'lbtn orange big', onclick: async () => { const v = await call(P('create'), {}); if (v) { L.id = v.id; L.rev = -1; applyRoom(v); } } }, t('create'))));
       const rooms = lob?.rooms || [];
       const pl = rooms.reduce((a, r) => a + r.players.length, 0);
       kids.push(h('div', { class: 'ltitle2 ltext' }, t('openRooms'), h('small', {}, t('roomsCount', { r: rooms.length, p: pl }))));
@@ -280,25 +309,25 @@ export function createLudo({ api, toast, sdk, onExit }) {
 
   /* ----- ruang tunggu ----- */
   function drawWaiting() {
-    const v = L.room, you = v.you;
+    const v = L.room, you = v.you, cols = v.colors || COLORS, gname = t('g_' + L.game);
     const by = {}; v.players.forEach((p) => { if (!p.left) by[p.color] = p; });
     const n = Object.keys(by).length;
-    const seats = COLORS.map((k) => {
+    const seats = cols.map((k) => {
       const p = by[k];
       if (!p) return h('button', { class: `lseat ${k} empty`, disabled: !you.playing, onclick: () => act('color', { color: k }) },
-        h('div', { class: 'lav empty' }, h('span', {}, '+')), h('b', {}, t('empty')), h('span', { class: 'lst' }, t('cc')[k]));
+        h('div', { class: 'lav empty' }, h('span', {}, '+')), h('b', {}, t('empty')), h('span', { class: 'lst' }, t('cc')[k] || ''));
       return h('div', { class: `lseat ${k}` }, p.host && h('span', { class: 'lcrown', html: ICON.crown }), avatar(p, 64), h('b', {}, p.id === you.id ? t('you') : p.name), h('span', { class: 'lst' }, t('ready')));
     });
     const act1 = you.playing
-      ? (you.host ? h('button', { class: 'lbtn green grow2', disabled: n < 2, onclick: () => act('start') }, t('start')) : h('div', { class: 'lcard lnote grow2' }, t('hostStarts')))
-      : (n < v.max ? h('button', { class: 'lbtn green grow2', onclick: async () => { const r = await call('/ludo/join', { id: v.id }); if (r) applyRoom(r); } }, t('join')) : h('div', { class: 'lcard lnote grow2' }, t('watching')));
+      ? (you.host ? h('button', { class: 'lbtn green grow2', disabled: n < (v.min || 2), onclick: () => act('start') }, t('start')) : h('div', { class: 'lcard lnote grow2' }, t('hostStarts')))
+      : (n < v.max ? h('button', { class: 'lbtn green grow2', onclick: async () => { const r = await call(P('join'), { id: v.id }); if (r) applyRoom(r); } }, t('join')) : h('div', { class: 'lcard lnote grow2' }, t('watching')));
     put(
-      head(backBtn(() => (you.playing ? act('leave') : toLobby())), h('div', { class: 'llogo' }, t('ludo')), globeBtn()),
+      head(backBtn(() => (you.playing ? act('leave') : toLobby())), h('div', { class: 'llogo' }, gname), globeBtn()),
       h('div', { class: 'ltitle2 ltext' }, t('waitingRoom'), h('small', {}, t('playersCount', { n, m: v.max }))),
       h('div', { class: 'lseats' }, seats),
       h('div', { class: 'lpanel' }, h('button', { class: 'lbtn blue', onclick: () => { try { sdk?.commands?.openInviteDialog?.(); } catch { /* tidak didukung */ } } }, t('invite'))),
-      h('div', { class: 'lcard lrules' }, h('b', {}, t('rules')), h('div', {}, '• ', t('rule1'), h('br'), '• ', t('rule2'), h('br'), '• ', t('rule3'))),
-      you.playing && h('div', { class: 'lhint ltext' }, n < 2 ? t('needTwo') : t('changeColor')),
+      h('div', { class: 'lcard lrules' }, h('b', {}, t('rules')), h('div', {}, '• ', t(L.game === 'ludo' ? 'rule1' : `r_${L.game}_1`), h('br'), '• ', t(L.game === 'ludo' ? 'rule2' : `r_${L.game}_2`), h('br'), '• ', t(L.game === 'ludo' ? 'rule3' : `r_${L.game}_3`))),
+      you.playing && h('div', { class: 'lhint ltext' }, n < (v.min || 2) ? t('needTwo', { n: v.min || 2 }) : t('changeColor')),
       h('div', { class: 'lactions' }, you.playing && h('button', { class: 'lbtn red', onclick: () => act('leave') }, t('leave')), act1));
   }
 
@@ -472,10 +501,14 @@ export function createLudo({ api, toast, sdk, onExit }) {
     root.append(box);
   }
 
+  function drawGame() {
+    snakesDraw({ h, put, head, backBtn, soundBtn, globeBtn, avatar, t, play, me, act, confirmLeave, winOverlay, toLobby, L, CSS, diceEl, pawnSvg, isMuted }, L.room);
+  }
+
   function redraw() {
     if (!L.on) return;
     if (L.screen === 'lobby') drawLobby();
-    else if (L.room) { if (L.room.status === 'waiting') drawWaiting(); else drawBoard(); }
+    else if (L.room) { if (L.room.status === 'waiting') drawWaiting(); else if (L.game === 'ludo') drawBoard(); else drawGame(); }
   }
   onLang(redraw);
 
@@ -485,7 +518,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
       L.on = true; L.screen = 'lobby'; L.lobby = null; L.room = null; L.id = null; L.rev = -1; L.built = false; L.polling = null;
       root.hidden = false; document.documentElement.dataset.app = 'ludo';
       drawLobby();
-      pollLobby(true);
+      resumeMine();
     },
     close: stop
   };
