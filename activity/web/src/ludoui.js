@@ -4,6 +4,7 @@ import { play, isMuted, toggleMute } from './sound.js';
 import { snakesDraw, snakesReset } from './snakesui.js';
 import { unoDraw, unoReset } from './unoui.js';
 import { chessDraw, chessReset } from './chessui.js';
+import { pokerDraw, pokerReset } from './pokerui.js';
 import { t, getLang, setLang, onLang, LANGS } from './i18n.js';
 
 const h = (tag, props = {}, ...kids) => {
@@ -57,7 +58,7 @@ function pawnXY(color, p, i) {
 }
 
 const GAMES = [
-  { id: 'ludo', ready: true }, { id: 'snakes', ready: true }, { id: 'uno', ready: true }, { id: 'chess', ready: true }, { id: 'poker', ready: false }
+  { id: 'ludo', ready: true }, { id: 'snakes', ready: true }, { id: 'uno', ready: true }, { id: 'chess', ready: true }, { id: 'poker', ready: true }
 ];
 const GAME_ICON = {
   ludo: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2" fill="#e8323c"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#2fae45"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#1f7fe3"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#f8c21b"/></svg>',
@@ -209,7 +210,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
     } catch (e) { toast(e.message); toLobby(); }
   }
   function toLobby() {
-    clearTimeout(L.stepT); snakesReset(); unoReset(); chessReset(); L.hear = false; L.lastN = -1; L.prevStatus = null; L.prevTurn = null;
+    clearTimeout(L.stepT); snakesReset(); unoReset(); chessReset(); pokerReset(); L.hear = false; L.lastN = -1; L.prevStatus = null; L.prevTurn = null;
     L.screen = 'lobby'; L.id = null; L.room = null; L.rev = -1; L.built = false; L.tkEls = {}; L.disp = {};
     drawLobby();
     pollLobby(true);
@@ -256,7 +257,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
     L.room = v; L.rev = v.rev;
     L.screen = 'room';
     if (first || L.gen === 0 || L.polling !== L.id) { L.polling = L.id; pollRoom(); }
-    if (v.status === 'waiting') { L.hear = false; L.lastN = -1; L.built = false; clearTimeout(L.stepT); snakesReset(); unoReset(); chessReset(); L.tkEls = {}; L.disp = {}; drawWaiting(); }
+    if (v.status === 'waiting') { L.hear = false; L.lastN = -1; L.built = false; clearTimeout(L.stepT); snakesReset(); unoReset(); chessReset(); pokerReset(); L.tkEls = {}; L.disp = {}; drawWaiting(); }
     else if (L.game === 'ludo') drawBoard();
     else drawGame();
   }
@@ -505,7 +506,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
   }
 
   function drawGame() {
-    ({ uno: unoDraw, chess: chessDraw }[L.game] || snakesDraw)({ h, put, head, backBtn, soundBtn, globeBtn, avatar, t, play, me, act, confirmLeave, winOverlay, toLobby, L, CSS, diceEl, pawnSvg, isMuted }, L.room);
+    ({ uno: unoDraw, chess: chessDraw, poker: pokerDraw }[L.game] || snakesDraw)({ h, put, head, backBtn, soundBtn, globeBtn, avatar, t, play, me, act, confirmLeave, winOverlay, toLobby, L, CSS, diceEl, pawnSvg, isMuted }, L.room);
   }
 
   function redraw() {
