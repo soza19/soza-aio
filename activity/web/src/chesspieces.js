@@ -1,37 +1,5 @@
-// Bidak catur (gaya Staunton) sebagai SVG 45x45: badan berisi + garis detail.
-const PLATE = 'M10 39.5h25v-2.4c0-1.8-1.2-3.1-3-3.1H13c-1.8 0-3 1.3-3 3.1z';
-const PIECE = {
-  P: {
-    body: ['M22.5 9.2a5.4 5.4 0 0 1 3.2 9.8c3.8 1.8 6.3 5.7 6.3 10.2 0 1.8-.5 3.2-1.4 4.8H14.4c-.9-1.6-1.4-3-1.4-4.8 0-4.5 2.5-8.4 6.3-10.2a5.4 5.4 0 0 1 3.2-9.8z', PLATE],
-    line: 'M17.3 19.8h10.4'
-  },
-  R: {
-    body: ['M11 8.5h5v3.6h4V8.5h5v3.6h4V8.5h5v10.2l-3.6 3.1H14.6L11 18.7z', 'M15.2 21.8h14.6l1.6 12.2H13.6z', PLATE],
-    line: 'M11.2 18.7h22.6M15.2 21.8h14.6'
-  },
-  B: {
-    body: ['M22.5 4.6a2.9 2.9 0 1 1 0 5.8 2.9 2.9 0 0 1 0-5.8z', 'M22.5 10.6c4.9 3.4 8 7.5 8 12 0 2.7-1.3 4.7-3.2 6.1h-9.6c-1.9-1.4-3.2-3.4-3.2-6.1 0-4.5 3.1-8.6 8-12z', 'M17.6 28.4h9.8c-.1 2.3.4 4 2.8 5.6H14.8c2.4-1.6 2.9-3.3 2.8-5.6z', PLATE],
-    line: 'M22.5 15.4v6.4M19.3 18.6h6.4M16.2 28.4h12.6'
-  },
-  Q: {
-    body: ['M9.2 14.4a2.5 2.5 0 1 1 0 .1zM15.6 9.8a2.5 2.5 0 1 1 0 .1zM22.5 7.6a2.5 2.5 0 1 1 0 .1zM29.4 9.8a2.5 2.5 0 1 1 0 .1zM35.8 14.4a2.5 2.5 0 1 1 0 .1z', 'M9.6 31.2 7.4 16.6l7.4 8.2 1.7-11.4 6 10.4 6-10.4 1.7 11.4 7.4-8.2-2.2 14.6z', 'M10.6 31.2h23.8c0 1.8-.5 3-1.6 4.1H12.2c-1.1-1.1-1.6-2.3-1.6-4.1z', PLATE],
-    line: 'M10.6 31.2h23.8M13.4 35.3h18.2'
-  },
-  K: {
-    body: ['M20.9 2.6h3.2v3.2h3.2v3.1h-3.2v3.3h-3.2V8.9h-3.2V5.8h3.2z', 'M22.5 13.4c-6.5 0-11.2 4.3-11.2 9.9 0 3.4 1.8 5.6 3.7 7-1.4 1.4-2.3 2.7-2.5 4.2h20c-.2-1.5-1.1-2.8-2.5-4.2 1.9-1.4 3.7-3.6 3.7-7 0-5.6-4.7-9.9-11.2-9.9z', PLATE],
-    line: 'M13.6 27.4h17.8M14.6 30.4h15.8'
-  },
-  // kuda menghadap kiri: siluet kepala + leher + surai
-  N: {
-    body: ['M11 38C11 38 11.5 35.3 12 34c.5-1.2 1.1-2.4 2-3.5.9-1.1 2.6-2.1 3.5-3 .9-.9 2.2-2 2-2.3-.2-.3-1.9.3-3 .6-1.1.3-2.4.9-3.5 1-1.1.1-3-.6-3-.6S8.4 24.5 8.2 23.6c-.2-.9-.1-2 .4-3 .5-1 1.4-2 2.4-3.2 1-1.2 2.5-2.8 3.5-4 1-1.2 1.8-2 2.3-3.2.5-1.2.8-4 .8-4s2.2 3 3 3.2c.8.2 1.8-1.8 1.8-1.8s2.2.4 3.6 1.4c1.4 1 3.2 2.6 4.6 4.4 1.4 1.8 2.8 4.2 3.8 6.6 1 2.4 1.6 5.8 2 8 .4 2.3.4 3.8.2 5.5-.2 1.7-1.2 4.5-1.2 4.5z', PLATE],
-    line: 'M21.2 10.8c3.4 1.6 6.2 4.6 7.4 8.6M23.8 12c3 1.6 5.6 4.4 6.6 8',
-    eye: [14.3, 17.6]
-  }
-};
+// Bidak catur: gambar PNG (gaya kartun) dari chesssprites.js. Satu bentuk untuk tiap jenis, hitam dibuat dari bentuk yang sama.
+import { SPRITES } from './chesssprites.js';
 export function pieceSvg(code, cls = '') {
-  const white = code[0] === 'w', d = PIECE[code[1]];
-  const fill = white ? '#fdfdfb' : '#2a2a3a', stroke = white ? '#1b1b28' : '#05050c', det = white ? '#1b1b28' : '#a9a9c6';
-  const eye = d.eye ? `<circle cx="${d.eye[0]}" cy="${d.eye[1]}" r="1.5" style="fill:${det};stroke:none"/>` : '';
-  const nostril = code[1] === 'N' ? `<circle cx="9.9" cy="23.3" r=".8" style="fill:${det};stroke:none"/>` : '';
-  return `<svg viewBox="0 0 45 45" class="cpc ${cls}" style="fill:${fill};stroke:${stroke};stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round"><path d="${d.body.join('')}"/><path d="${d.line}" style="fill:none;stroke:${det};stroke-width:1.1"/>${eye}${nostril}</svg>`;
+  return `<img src="${SPRITES[code]}" class="cpc ${cls}" alt="" draggable="false" style="display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none;user-select:none">`;
 }
