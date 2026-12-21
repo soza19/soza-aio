@@ -91,7 +91,7 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 #ludo { --bs: min(calc(100vw - 24px), calc(100vh - 330px), 600px); }
 .lsvg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ltokens { position: absolute; inset: 0; }
-.ltk { position: absolute; width: 6.67%; height: 6.67%; transform: translate(-50%, -50%); transition: left 0.11s linear, top 0.11s linear; }
+.ltk { position: absolute; width: 6.67%; height: 6.67%; transform: translate(-50%, -50%); transition: left 0.26s ease-in-out, top 0.26s ease-in-out; }
 .ltk svg { position: absolute; left: -9%; width: 118%; height: 118%; top: -26%; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45)); pointer-events: none; }
 .ltk.stack svg { transform: scale(0.82); transform-origin: 50% 80%; }
 .ltk.hl { cursor: pointer; }
@@ -199,7 +199,7 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 .sboard .lsvg { fill: initial; }
 .ltk.stk { width: 9%; height: 8.2%; }
 .ltk.stk svg { top: -30%; }
-.ltk.stk.slide { transition: left 0.6s ease-in-out, top 0.6s ease-in-out; }
+.ltk.stk.slide { transition: left 0.9s ease-in-out, top 0.9s ease-in-out; }
 .spl { display: grid; grid-template-columns: repeat(var(--n, 2), 1fr); gap: 8px; width: min(calc(100vw - 24px), 560px); margin: 14px auto 0; }
 .spc { position: relative; border-radius: 16px; border: 3px solid #fff; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); padding: 6px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); min-width: 0; }
 .spc.r { background: linear-gradient(#ff6a73, #d11f2d); } .spc.g { background: linear-gradient(#58dc5f, #1f9a32); } .spc.y { background: linear-gradient(#ffd84d, #e0a50d); } .spc.b { background: linear-gradient(#5bb4ff, #1b6fe0); }
@@ -273,8 +273,8 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 .csq.sel::before { content: ''; position: absolute; inset: 0; background: rgba(60, 200, 90, 0.6); }
 .csq.chk { box-shadow: inset 0 0 0 100px rgba(230, 40, 50, 0.45); }
 .csq .cp { position: relative; width: 92%; height: 92%; z-index: 1; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.35)); }
-.csq .cp.slide { animation: cslide 0.22s ease-out; }
-@keyframes cslide { from { transform: translate(var(--dx), var(--dy)); } to { transform: none; } }
+.csq .cp.slide { z-index: 8; animation: cjump 0.42s ease-in-out; }
+@keyframes cjump { 0% { transform: translate(var(--dx), var(--dy)) scale(1); } 50% { transform: translate(calc(var(--dx) / 2), calc(var(--dy) / 2 - 38%)) scale(1.3); } 82% { transform: translate(0, 0) scale(0.92, 1.06); } 100% { transform: none; } }
 .cpc { width: 100%; height: 100%; display: block; }
 
 .cdot { position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(20, 90, 40, 0.55); z-index: 2; pointer-events: none; }
@@ -294,3 +294,8 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 .cmoves .cur { font-weight: 800; color: #ffe066; }
 .cpromo { display: flex; gap: 10px; } .cpb { width: 64px; height: 64px; padding: 4px; border-radius: 14px; border: 3px solid #fff; background: #d9d2f0; cursor: pointer; }
 .cres { color: #fff; font-weight: 700; font-size: 15px; }
+
+/* lompatan bidak */
+.ltk.hop svg { animation: lstephop 0.3s ease-out; }
+@keyframes lstephop { 0% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.12, 0.85); } 50% { transform: translateY(-48%) scale(0.95, 1.1); } 85% { transform: translateY(0) scale(1.1, 0.88); } 100% { transform: translateY(0) scale(1, 1); } }
+.ufly { filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35)); }

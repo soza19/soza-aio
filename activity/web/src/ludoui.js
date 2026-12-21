@@ -383,6 +383,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
       e.classList.toggle('stack', n > 1);
     }
   }
+  function hopEl(e) { if (!e) return; e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); }
   function stepLoop() {
     clearTimeout(L.stepT);
     const v = L.room; if (!v) return;
@@ -390,12 +391,12 @@ export function createLudo({ api, toast, sdk, onExit }) {
     for (const p of v.players) p.tokens.forEach((target, i) => {
       const key = p.color + i, cur = L.disp[key] ?? target;
       if (cur === target) { L.disp[key] = target; return; }
-      if (cur >= 0 && target > cur && target - cur <= 8) { L.disp[key] = cur + 1; moving = true; stepped = true; }
+      if (cur >= 0 && target > cur && target - cur <= 8) { L.disp[key] = cur + 1; moving = true; stepped = true; hopEl(L.tkEls[key]); }
       else { L.disp[key] = target; moving = true; }
     });
     placeTokens();
     if (stepped && L.hear) play('step');
-    if (moving) L.stepT = setTimeout(stepLoop, 125);
+    if (moving) L.stepT = setTimeout(stepLoop, 300);
   }
   function legalMark() {
     const v = L.room, mine = v.players.find((p) => p.id === me());

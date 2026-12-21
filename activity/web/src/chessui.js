@@ -53,7 +53,7 @@ export function chessDraw(c, v) {
   if (isNew) {
     S.lastN = last.n; S.sel = null; S.promo = null;
     if (S.ready) {
-      c.play(last.capture ? 'capture' : 'step'); if (last.check) c.play('six', 160); else if (last.castle || last.promo) c.play('home', 120);
+      c.play('step', 330); if (last.capture) c.play('capture', 360); if (last.check) c.play('six', 160); else if (last.castle || last.promo) c.play('home', 120);
     }
   }
   if (S.ready) {

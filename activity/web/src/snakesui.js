@@ -1,7 +1,7 @@
 // Tampilan Ular Tangga. Dipanggil dari ludoui.js (kerangka lobi/room), aturan ada di server (activity/snakesMath.js).
 const SNAKE_COLORS = ['#2fae45', '#8e4fd6', '#ef7d1a', '#17a2b8', '#e8323c', '#c9a40a', '#d6409f', '#4a63d6', '#7a8b1f', '#0f8f74'];
 const CELL_A = '#fff1c2', CELL_B = '#c9ecd0';
-const STEP_MS = 130;
+const STEP_MS = 320;
 
 let S = null;
 const fresh = () => ({ ready: false, built: false, el: null, tk: {}, disp: {}, lastN: -1, timers: [], busy: {}, ev: '', evAt: 0, boardKey: '' });
@@ -71,6 +71,7 @@ function place(v) {
 }
 
 // jalankan gerakan: jalan petak demi petak sampai `landed`, lalu meluncur ke `to` (tangga/ular)
+function hop(e) { if (!e) return; e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); }
 function animate(c, v, ev) {
   const id = ev.id, steps = [];
   for (let n = ev.from + 1; n <= ev.landed; n++) steps.push(n);
@@ -80,11 +81,11 @@ function animate(c, v, ev) {
   const finish = () => { S.busy[id] = false; S.disp[id] = S.room.state.pos[id]; place(S.room); };
   const next = () => {
     if (!S.room) return;
-    if (i < steps.length) { S.disp[id] = steps[i++]; place(S.room); c.play('step'); S.timers.push(setTimeout(next, STEP_MS)); return; }
+    if (i < steps.length) { S.disp[id] = steps[i++]; place(S.room); hop(S.tk[id]); c.play('step'); S.timers.push(setTimeout(next, STEP_MS)); return; }
     if (ev.to !== ev.landed) {
       S.disp[id] = ev.to; S.tk[id]?.classList.add('slide'); place(S.room);
       c.play(ev.kind === 'ladder' ? 'home' : 'capture');
-      S.timers.push(setTimeout(() => { S.tk[id]?.classList.remove('slide'); finish(); }, 700));
+      S.timers.push(setTimeout(() => { S.tk[id]?.classList.remove('slide'); finish(); }, 1000));
     } else finish();
   };
   next();

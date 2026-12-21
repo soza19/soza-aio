@@ -5,9 +5,30 @@ const REV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const QUAD = '<svg viewBox="0 0 24 24"><path d="M12 12V3a9 9 0 0 1 9 9z" fill="#1f7fe3"/><path d="M12 12h9a9 9 0 0 1-9 9z" fill="#f8c21b"/><path d="M12 12v9a9 9 0 0 1-9-9z" fill="#2fae45"/><path d="M12 12H3a9 9 0 0 1 9-9z" fill="#e8323c"/></svg>';
 
 let S;
-const fresh = () => ({ ready: false, lastN: -1, timers: [], pick: null, prevTurn: null, prevStatus: null, ev: '', evAt: 0, topKey: '' });
+const fresh = () => ({ from: null, ready: false, lastN: -1, timers: [], pick: null, prevTurn: null, prevStatus: null, ev: '', evAt: 0, topKey: '' });
 S = fresh();
-export function unoReset() { S.timers.forEach(clearTimeout); S = fresh(); }
+export function unoReset() { S.timers.forEach(clearTimeout); document.querySelectorAll('.ufly').forEach((e) => e.remove()); S = fresh(); }
+
+// kartu terbang dari satu tempat ke tempat lain (Web Animations), lalu hilang
+const ctr = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+function fly(h, card, a, b, delay, c, sc = [1, 1]) {
+  if (!a || !b || !document.body.animate) return;
+  const el = h('div', { class: 'ufly' }, card ? face(h, card) : back(h));
+  el.style.cssText = 'position:fixed;left:0;top:0;width:70px;height:104px;z-index:9999;pointer-events:none;opacity:0';
+  document.body.append(el);
+  const [x1, y1] = ctr(a), [x2, y2] = ctr(b);
+  const at = (x, y, k, r) => `translate(${x - 35}px, ${y - 52}px) scale(${k}) rotate(${r}deg)`;
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 26;
+  S.timers.push(setTimeout(() => {
+    c.play('card');
+    const an = el.animate([
+      { transform: at(x1, y1, sc[0], -8), opacity: 1 },
+      { transform: at(mx, my, Math.max(sc[0], sc[1]) * 1.12, 4), opacity: 1, offset: 0.5 },
+      { transform: at(x2, y2, sc[1], 0), opacity: 1 }], { duration: 420, easing: 'ease-in-out', fill: 'forwards' });
+    an.onfinish = () => el.remove();
+  }, delay));
+  return delay + 420;
+}
 
 const sym = (v) => (v === 'S' ? SKIP : v === 'R' ? REV : v === 'D' ? '+2' : v);
 function face(h, card, cls = '') {
@@ -38,7 +59,6 @@ export function unoDraw(c, v) {
   if (isNew) {
     S.lastN = l.n; S.evAt = Date.now(); S.ev = evText(c, v);
     if (S.ready) {
-      c.play('card');
       if (l.effect === 'draw2' || l.effect === 'draw4') c.play('capture', 220);
       else if (l.effect === 'skip' || l.effect === 'reverse') c.play('six', 200);
     }
@@ -50,7 +70,8 @@ export function unoDraw(c, v) {
   S.prevStatus = v.status; S.prevTurn = v.turnId;
 
   const act = (action) => c.act('act', { action });
-  const play = (card) => {
+  const play = (card, el) => {
+    if (el) S.from = el.getBoundingClientRect();
     if (card[0] === 'w') { S.pick = card; return redraw(); }
     act({ type: 'play', card });
   };
@@ -60,7 +81,7 @@ export function unoDraw(c, v) {
   const opps = v.players.filter((p) => p.id !== mine);
   const oppEls = opps.map((p) => {
     const n = st.counts[p.id] ?? 0, turn = playing && v.turnId === p.id;
-    return h('div', { class: `uopp ${turn ? 'turn' : ''}${p.left ? ' off' : ''}` },
+    return h('div', { 'data-id': p.id, class: `uopp ${turn ? 'turn' : ''}${p.left ? ' off' : ''}` },
       c.avatar(p, 40), h('b', {}, p.name), h('small', {}, p.left ? t('left') : t('uCards', { n })),
       !p.left && n === 1 && h('span', { class: 'uone' }, t('uOne')),
       turn && h('div', { class: 'ltimer' }, h('i', {})));
@@ -70,8 +91,9 @@ export function unoDraw(c, v) {
   const colorRing = CARD[st.color] || '#fff';
   const topKey = st.top + st.color + (l?.n || 0);
   const drawable = myTurn && !st.canPass;
-  const deck = h('div', { class: `udeck${drawable ? ' tapme' : ''}`, onclick: () => drawable && act({ type: 'draw' }) }, back(h), back(h, 'b2'), h('span', { class: 'udn' }, `${st.deck}`));
-  const topEl = h('div', { class: `utop${S.topKey !== topKey && S.ready ? ' upopin' : ''}`, style: `--ring:${colorRing}` }, face(h, st.top));
+  const deck = h('div', { class: `udeck${drawable ? ' tapme' : ''}`, onclick: (e) => { if (drawable) { S.from = e.currentTarget.getBoundingClientRect(); act({ type: 'draw' }); } } }, back(h), back(h, 'b2'), h('span', { class: 'udn' }, `${st.deck}`));
+  const flying = S.ready && isNew && l.type === 'play';
+  const topEl = h('div', { class: 'utop', style: `${flying ? 'visibility:hidden;' : ''}`+`--ring:${colorRing}` }, face(h, st.top));
   S.topKey = topKey;
   const dirEl = h('div', { class: `udir ${st.dir < 0 ? 'ccw' : ''}`, html: REV });
 
@@ -80,7 +102,7 @@ export function unoDraw(c, v) {
   const playableSet = new Set(st.playable);
   const handEls = (st.hand || []).map((card, i) => {
     const ok = playableSet.has(i);
-    return h('div', { class: `uh${ok ? ' ok' : ''}${myTurn && !ok ? ' dim' : ''}`, onclick: () => ok && play(card) }, face(h, card));
+    return h('div', { class: `uh${ok ? ' ok' : ''}${myTurn && !ok ? ' dim' : ''}`, onclick: (e) => ok && play(card, e.currentTarget) }, face(h, card));
   });
   const msgStatus = v.status === 'finished' ? '' : (myTurn ? (st.canPass ? t('uDrawn') : (st.playable.length ? t('uPlayHint') : t('uDrawHint'))) : (v.players.find((p) => p.id === v.turnId) ? t('turnOf', { n: v.players.find((p) => p.id === v.turnId).name }) : ''));
   const msg = (S.ev && Date.now() - S.evAt < 3000 ? S.ev : '') || msgStatus;
@@ -103,5 +125,22 @@ export function unoDraw(c, v) {
   const bar = document.querySelector('#ludo .ltimer i');
   if (bar && v.ttl) { bar.style.transition = 'none'; bar.style.width = `${Math.min(100, (v.ttl / 30000) * 100)}%`; void bar.offsetWidth; bar.style.transition = `width ${v.ttl}ms linear`; bar.style.width = '0%'; }
   if (S.ev && isNew) S.timers.push(setTimeout(() => { const f = document.querySelector('#ludo .lfoot'); if (f && S.ready) f.textContent = msgStatus; S.ev = ''; }, 3100));
+  if (S.ready && isNew) {
+    const R = (sel) => document.querySelector('#ludo ' + sel)?.getBoundingClientRect();
+    const opp = (id) => R(`.uopp[data-id="${id}"]`);
+    const deckR = R('.udeck'), topR = R('.utop'), handR = R('.uhand');
+    let flew = null, t0 = 0;
+    if (l.type === 'play') {
+      const me = l.id === mine;
+      flew = fly(h, l.card, me ? (S.from || handR) : opp(l.id), topR, 0, c, [me ? 1 : 0.55, 1]);
+      if (flew) { t0 = flew; S.timers.push(setTimeout(() => { const e = document.querySelector('#ludo .utop'); if (e) { e.style.visibility = ''; e.classList.add('upopin'); } }, flew - 20)); }
+      const n = l.effect === 'draw2' ? 2 : l.effect === 'draw4' ? 4 : 0;
+      for (let i = 0; i < n; i++) fly(h, null, deckR, l.target === mine ? handR : opp(l.target), t0 + 80 + i * 170, c, [1, l.target === mine ? 1 : 0.55]);
+    } else if (l.type === 'draw') {
+      flew = fly(h, null, deckR, l.id === mine ? handR : opp(l.id), 0, c, [1, l.id === mine ? 1 : 0.55]);
+    }
+    if (!flew) c.play('card');
+    S.from = null;
+  }
   S.ready = true;
 }
