@@ -806,7 +806,14 @@ async function boot() {
   S.guildId = sdk.guildId;
   if (!S.guildId) return fatal('Open this in a server', 'Start the activity from a server voice channel.');
 
-  const hub = createHub({ onMusic: () => openMusic(), onLudo: () => { hub.hide(); ludo.open(); } });
+  const hubInfo = async () => {
+    const [st, lob] = await Promise.all([api('/state').catch(() => null), api('/ludo/lobby').catch(() => null)]);
+    return {
+      music: st ? { listeners: (st.listeners || []).length, title: st.current?.title || '', active: !!(st.connected && st.current) } : null,
+      ludo: lob ? { r: lob.rooms.filter((x) => x.status === 'waiting').length, p: lob.rooms.filter((x) => x.status === 'playing').reduce((a, x) => a + x.players.length, 0) } : null
+    };
+  };
+  const hub = createHub({ info: hubInfo, onMusic: () => openMusic(), onLudo: () => { hub.hide(); ludo.open(); } });
   const ludo = createLudo({ api, toast, sdk, onExit: () => hub.show() });
   let musicStarted = false;
   const openMusic = async () => {

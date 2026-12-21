@@ -48,18 +48,6 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 .lav { border-radius: 50%; display: grid; place-items: center; font-weight: 900; color: #fff; border: 3px solid #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); position: relative; overflow: hidden; flex: 0 0 auto; }
 .lav img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
 .lav.empty { background: rgba(255, 255, 255, 0.15); border: 3px dashed #fff; width: 64px; height: 64px; font-size: 34px; box-shadow: none; }
-/* hub */
-.lhead.hub { padding-bottom: 0; }
-.hubsub { text-align: center; font-size: 18px; margin: 14px 0 18px; opacity: 0.95; }
-.hubcards { display: grid; gap: 16px; padding: 0 14px; grid-template-columns: 1fr; }
-.hubcard { border-radius: 26px; border: 4px solid #fff !important; padding: 22px 18px 20px !important; text-align: left; display: grid; grid-template-columns: auto 1fr; column-gap: 16px; align-items: center; box-shadow: 0 7px 0 rgba(0, 0, 0, 0.35); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); min-height: 116px; }
-.hubcard:active { transform: translateY(4px); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
-.hubcard.music { background: linear-gradient(135deg, #5bb4ff, #1b6fe0 60%, #5a45d6); }
-.hubcard.ludo { background: linear-gradient(135deg, #ffb43a, #ee7a0d 60%, #d11f2d); }
-.hubic { grid-row: span 2; width: 74px; height: 74px; border-radius: 22px; background: rgba(255, 255, 255, 0.22); display: grid; place-items: center; border: 3px solid rgba(255, 255, 255, 0.6); }
-.hubcard b { font-size: 28px; font-weight: 900; align-self: end; }
-.hubcard span { font-size: 14px; opacity: 0.95; align-self: start; font-weight: 700; }
-@media (min-width: 700px) { .hubcards { grid-template-columns: 1fr 1fr; } .hubcard { grid-template-columns: 1fr; text-align: center; justify-items: center; row-gap: 8px; min-height: 220px; align-content: center; } .hubic { grid-row: auto; } .hubcard b, .hubcard span { align-self: auto; } }
 /* ruang tunggu */
 .lseats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 14px 0; }
 .lseat { border-radius: 22px !important; padding: 14px 8px 12px !important; text-align: center; border: 4px solid #fff !important; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35); position: relative; min-height: 158px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
@@ -137,7 +125,8 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 #tohub svg { width: 16px; height: 16px; }
 @media (prefers-reduced-motion: reduce) { .ltk.hl svg, .ltk.hl::before, .ldicew.tapme { animation: none; } }
 /* style.css punya aturan global untuk <svg> (ukuran 20px, stroke); di layar Ludo semuanya diatur sendiri */
-#ludo svg, #hub svg, .lsheet-wrap svg { stroke-width: initial; }
+#ludo svg, .lsheet-wrap svg { stroke-width: initial; }
+#hub svg { stroke-width: 2; }
 .lsvg, .ltk svg { stroke: none !important; stroke-width: 0 !important; }
 .lsvg { fill: #fff; }
 #hub .hubic svg { width: 46px; height: 46px; }
@@ -147,8 +136,33 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 .lseat { height: 158px; }
 .lav.empty span { line-height: 1; display: block; margin-top: -3px; }
 /* tengah di layar lebar: margin kiri-kanan auto + lebar dikurangi gutter */
-.lpanel, .lseats, .lhint, .lactions, .hubcards { margin-left: auto; margin-right: auto; width: calc(100% - 28px); padding-left: 0; padding-right: 0; }
+.lpanel, .lseats, .lhint, .lactions, .hcards { margin-left: auto; margin-right: auto; width: calc(100% - 28px); padding-left: 0; padding-right: 0; }
 .ltitle2 { margin-left: auto; margin-right: auto; width: calc(100% - 32px); }
 .lrules { margin-left: auto; margin-right: auto; width: calc(100% - 62px); }
-.hubsub { margin-left: auto; margin-right: auto; }
 .lwincard .lactions { width: 100%; margin-left: 0; margin-right: 0; }
+
+/* hub: kaca gelap (sesuai preview) */
+#hub { color: #f5eff5; font: 15px/1.35 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; background: radial-gradient(120% 60% at 20% -10%, #143454 0, transparent 60%), radial-gradient(90% 50% at 110% 90%, #3b2a7a 0, transparent 60%), #0a0e14; }
+#hub .hglass { background: linear-gradient(135deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.045) 38%, rgba(255, 255, 255, 0.02) 62%, rgba(160, 205, 255, 0.12)); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: inset 1.5px 1.5px 0.5px -0.5px rgba(255, 255, 255, 0.65), inset -1.5px -1.5px 0.5px -0.5px rgba(255, 255, 255, 0.28), inset 0 0 26px rgba(255, 255, 255, 0.06), 0 10px 30px rgba(0, 0, 0, 0.32); -webkit-backdrop-filter: blur(16px) saturate(200%); backdrop-filter: blur(16px) saturate(200%); }
+.htop { display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 62px) 16px 8px; }
+.htop h1 { margin: 0; flex: 1; font-size: 22px; letter-spacing: -0.01em; font-weight: 800; }
+#hub .hglobe { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.hglobe svg { width: 20px; height: 20px; }
+.hsub { color: #a9b6c9; font-size: 13px; padding: 0 16px; margin: -2px 0 16px; font-weight: 400; }
+.hcards { display: grid; gap: 14px; }
+#hub .hact { border-radius: 26px; padding: 18px; position: relative; overflow: hidden; min-height: 150px; text-align: left; color: inherit; display: block; width: 100%; }
+#hub .hact.music { background: linear-gradient(135deg, rgba(90, 169, 255, 0.5), rgba(40, 70, 140, 0.25) 60%, rgba(255, 255, 255, 0.04)); }
+#hub .hact.ludo { background: linear-gradient(135deg, rgba(255, 120, 180, 0.45), rgba(110, 70, 200, 0.3) 60%, rgba(255, 255, 255, 0.04)); }
+.hact:active { transform: scale(0.985); }
+.hlab { position: absolute; top: 8px; right: 14px; font-size: 10px; letter-spacing: 0.14em; color: rgba(255, 255, 255, 0.45); }
+#hub .hic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; margin-bottom: 12px; }
+.hic svg { width: 28px; height: 28px; }
+.hact b { font-size: 21px; display: block; font-weight: 800; }
+.hdesc { display: block; margin-top: 2px; color: #a9b6c9; font-size: 13px; font-weight: 400; }
+.hrow { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12.5px; color: #dbe8fa; padding-right: 50px; font-weight: 400; min-width: 0; }
+.hdot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; box-shadow: 0 0 8px #3ddc97; flex: 0 0 auto; }
+#hub .hgo { position: absolute; right: 16px; bottom: 16px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
+.hgo svg { width: 20px; height: 20px; }
+@media (min-width: 700px) { .hcards { grid-template-columns: 1fr 1fr; } .hact { min-height: 190px; } }
+.hcards { width: calc(100% - 32px) !important; }
+.hdot { display: none; }

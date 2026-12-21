@@ -124,18 +124,35 @@ function openLangSheet() {
 }
 const globeBtn = () => h('button', { class: 'lround blue', 'aria-label': t('language'), html: ICON.globe, onclick: openLangSheet });
 
-/* ---------- hub ---------- */
-export function createHub({ onMusic, onLudo }) {
+/* ---------- hub (kaca gelap, sama seperti preview) ---------- */
+const HUB_ICON = {
+  music: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
+  dice: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><g fill="#fff" stroke="none"><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="8" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="8" cy="16" r="1.3"/><circle cx="16" cy="16" r="1.3"/></g></svg>',
+  arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+  globe: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>'
+};
+export function createHub({ onMusic, onLudo, info }) {
   const root = h('div', { id: 'hub', hidden: true });
   document.body.append(root);
-  const draw = () => root.replaceChildren(
-    h('div', { class: 'lhead hub' }, h('div', { class: 'llogo' }, 'soza'), globeBtn()),
-    h('div', { class: 'hubsub ltext' }, t('choose')),
-    h('div', { class: 'hubcards' },
-      h('button', { class: 'hubcard music', onclick: onMusic }, h('div', { class: 'hubic', html: ICON.note }), h('b', {}, t('music')), h('span', {}, t('musicSub'))),
-      h('button', { class: 'hubcard ludo', onclick: onLudo }, h('div', { class: 'hubic', html: ICON.dice }), h('b', {}, t('ludo')), h('span', {}, t('ludoSub')))));
+  let stats = { music: null, ludo: null };
+  const row = (txt) => (txt ? h('div', { class: 'hrow' }, h('span', { class: 'hdot' }), txt) : null);
+  const draw = () => root.replaceChildren(...[
+    h('div', { class: 'htop' }, h('h1', {}, 'Soza Activity'), h('button', { class: 'hglass hglobe', 'aria-label': t('language'), html: HUB_ICON.globe, onclick: openLangSheet })),
+    h('div', { class: 'hsub' }, t('choose')),
+    h('div', { class: 'hcards' },
+      h('button', { class: 'hglass hact music', onclick: onMusic }, stats.music?.active && h('span', { class: 'hlab' }, t('active')), h('div', { class: 'hglass hic', html: HUB_ICON.music }), h('b', {}, t('music')), h('span', { class: 'hdesc' }, t('musicDesc')),
+        row(stats.music ? `${t('listening', { n: stats.music.listeners })} · ${stats.music.title || t('idle')}` : ''), h('span', { class: 'hglass hgo', html: HUB_ICON.arrow })),
+      h('button', { class: 'hglass hact ludo', onclick: onLudo }, h('div', { class: 'hglass hic', html: HUB_ICON.dice }), h('b', {}, t('ludo')), h('span', { class: 'hdesc' }, t('ludoDesc')),
+        row(stats.ludo ? t('ludoStats', stats.ludo) : ''), h('span', { class: 'hglass hgo', html: HUB_ICON.arrow })))
+  ].filter(Boolean));
   onLang(() => { if (!root.hidden) draw(); });
-  return { show() { draw(); root.hidden = false; document.documentElement.dataset.app = 'hub'; }, hide() { root.hidden = true; } };
+  return {
+    show() {
+      draw(); root.hidden = false; document.documentElement.dataset.app = 'hub';
+      Promise.resolve(info?.()).then((s) => { if (s && !root.hidden) { stats = s; draw(); } }).catch(() => {});
+    },
+    hide() { root.hidden = true; }
+  };
 }
 
 /* ---------- Ludo ---------- */

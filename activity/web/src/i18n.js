@@ -8,7 +8,7 @@ export const LANGS = [
 ];
 
 const EN = {
-  choose: 'Choose an activity', music: 'Music', musicSub: 'Listen together in voice', ludo: 'Ludo', ludoSub: 'Play with friends',
+  choose: 'Choose what to do together', musicDesc: 'Play songs together, queue and live lyrics', ludoDesc: 'Classic Ludo with friends, 2 to 4 players', active: 'ACTIVE', listening: '{n} listening', ludoStats: '{r} open rooms · {p} playing', idle: 'Nothing playing', music: 'Music', musicSub: 'Listen together in voice', ludo: 'Ludo', ludoSub: 'Play with friends',
   back: 'Back', language: 'Language', done: 'DONE', create: '+ CREATE ROOM', openRooms: 'OPEN ROOMS',
   roomsCount: '{r} rooms · {p} players', noRooms: 'No rooms yet. Create one!', join: 'JOIN', full: 'FULL', watch: 'WATCH', playingNow: 'IN GAME',
   waitingRoom: 'WAITING ROOM', playersCount: '{n}/{m} players', empty: 'Empty', invite: 'INVITE FRIENDS', waiting: 'WAITING', ready: 'READY', you: 'You',
@@ -20,7 +20,7 @@ const EN = {
   changeColor: 'Tap an empty seat to switch color', roomGone: 'That room is gone.', host: 'Host', turnN: 'Turn {n}', menu: 'Menu', cc: { r: 'Red', g: 'Green', y: 'Yellow', b: 'Blue' }
 };
 const ID = {
-  choose: 'Pilih aktivitas', music: 'Musik', musicSub: 'Dengarkan bareng di voice', ludo: 'Ludo', ludoSub: 'Main bareng teman',
+  choose: 'Pilih mau ngapain bareng', musicDesc: 'Putar lagu bareng, antrean, dan lirik langsung', ludoDesc: 'Ludo klasik bareng teman, 2 sampai 4 pemain', active: 'AKTIF', listening: '{n} mendengarkan', ludoStats: '{r} room terbuka · {p} bermain', idle: 'Tidak ada lagu', music: 'Musik', musicSub: 'Dengarkan bareng di voice', ludo: 'Ludo', ludoSub: 'Main bareng teman',
   back: 'Kembali', language: 'Bahasa', done: 'SELESAI', create: '+ BUAT ROOM', openRooms: 'ROOM TERBUKA',
   roomsCount: '{r} room · {p} pemain', noRooms: 'Belum ada room. Buat satu!', join: 'GABUNG', full: 'PENUH', watch: 'TONTON', playingNow: 'MAIN',
   waitingRoom: 'RUANG TUNGGU', playersCount: '{n}/{m} pemain', empty: 'Kosong', invite: 'AJAK TEMAN', waiting: 'MENUNGGU', ready: 'SIAP', you: 'Kamu',
@@ -32,7 +32,7 @@ const ID = {
   changeColor: 'Ketuk kursi kosong untuk ganti warna', roomGone: 'Room sudah tidak ada.', host: 'Host', turnN: 'Giliran {n}', menu: 'Menu', cc: { r: 'Merah', g: 'Hijau', y: 'Kuning', b: 'Biru' }
 };
 const ES = {
-  choose: 'Elige una actividad', music: 'Música', musicSub: 'Escucha juntos en voz', ludo: 'Ludo', ludoSub: 'Juega con amigos',
+  choose: 'Elige qué hacer juntos', musicDesc: 'Escuchen canciones juntos, cola y letras en vivo', ludoDesc: 'Ludo clásico con amigos, de 2 a 4 jugadores', active: 'ACTIVO', listening: '{n} escuchando', ludoStats: '{r} salas abiertas · {p} jugando', idle: 'Nada sonando', music: 'Música', musicSub: 'Escucha juntos en voz', ludo: 'Ludo', ludoSub: 'Juega con amigos',
   back: 'Atrás', language: 'Idioma', done: 'LISTO', create: '+ CREAR SALA', openRooms: 'SALAS ABIERTAS',
   roomsCount: '{r} salas · {p} jugadores', noRooms: 'Aún no hay salas. ¡Crea una!', join: 'UNIRSE', full: 'LLENA', watch: 'VER', playingNow: 'JUGANDO',
   waitingRoom: 'SALA DE ESPERA', playersCount: '{n}/{m} jugadores', empty: 'Vacío', invite: 'INVITAR AMIGOS', waiting: 'ESPERANDO', ready: 'LISTO', you: 'Tú',
@@ -44,7 +44,7 @@ const ES = {
   changeColor: 'Toca un asiento vacío para cambiar de color', roomGone: 'Esa sala ya no existe.', host: 'Anfitrión', turnN: 'Turno {n}', menu: 'Menú', cc: { r: 'Rojo', g: 'Verde', y: 'Amarillo', b: 'Azul' }
 };
 const PT = {
-  choose: 'Escolha uma atividade', music: 'Música', musicSub: 'Ouçam juntos no voice', ludo: 'Ludo', ludoSub: 'Jogue com amigos',
+  choose: 'Escolha o que fazer juntos', musicDesc: 'Ouçam músicas juntos, fila e letras ao vivo', ludoDesc: 'Ludo clássico com amigos, de 2 a 4 jogadores', active: 'ATIVO', listening: '{n} ouvindo', ludoStats: '{r} salas abertas · {p} jogando', idle: 'Nada tocando', music: 'Música', musicSub: 'Ouçam juntos no voice', ludo: 'Ludo', ludoSub: 'Jogue com amigos',
   back: 'Voltar', language: 'Idioma', done: 'PRONTO', create: '+ CRIAR SALA', openRooms: 'SALAS ABERTAS',
   roomsCount: '{r} salas · {p} jogadores', noRooms: 'Ainda não há salas. Crie uma!', join: 'ENTRAR', full: 'CHEIA', watch: 'ASSISTIR', playingNow: 'JOGANDO',
   waitingRoom: 'SALA DE ESPERA', playersCount: '{n}/{m} jogadores', empty: 'Vazio', invite: 'CONVIDAR AMIGOS', waiting: 'AGUARDANDO', ready: 'PRONTO', you: 'Você',
@@ -56,7 +56,7 @@ const PT = {
   changeColor: 'Toque em um lugar vazio para trocar de cor', roomGone: 'Essa sala não existe mais.', host: 'Anfitrião', turnN: 'Vez {n}', menu: 'Menu', cc: { r: 'Vermelho', g: 'Verde', y: 'Amarelo', b: 'Azul' }
 };
 const FR = {
-  choose: 'Choisis une activité', music: 'Musique', musicSub: 'Écoutez ensemble en vocal', ludo: 'Ludo', ludoSub: 'Joue avec tes amis',
+  choose: 'Choisissez quoi faire ensemble', musicDesc: "Écoutez des titres ensemble, file d'attente et paroles en direct", ludoDesc: 'Ludo classique entre amis, de 2 à 4 joueurs', active: 'ACTIF', listening: "{n} à l'écoute", ludoStats: '{r} salons ouverts · {p} en jeu', idle: 'Rien en lecture', music: 'Musique', musicSub: 'Écoutez ensemble en vocal', ludo: 'Ludo', ludoSub: 'Joue avec tes amis',
   back: 'Retour', language: 'Langue', done: 'OK', create: '+ CRÉER UN SALON', openRooms: 'SALONS OUVERTS',
   roomsCount: '{r} salons · {p} joueurs', noRooms: 'Aucun salon. Crée-en un !', join: 'REJOINDRE', full: 'PLEIN', watch: 'REGARDER', playingNow: 'EN JEU',
   waitingRoom: "SALLE D'ATTENTE", playersCount: '{n}/{m} joueurs', empty: 'Vide', invite: 'INVITER DES AMIS', waiting: 'EN ATTENTE', ready: 'PRÊT', you: 'Toi',
