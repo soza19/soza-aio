@@ -101,7 +101,7 @@ function leave(engine, room, userId, now) {
         engine.onLeave?.(room, userId, now);
         const left = active(room);
         if (left.length <= 1) { if (left[0]) finish(room, left[0].id, now); else finish(room, null, now); }
-        else if (wasTurn) nextTurn(room, now, engine.meta.turnMs);
+        else if (wasTurn) { if (engine.advance) engine.advance(room, now, makeCtx(engine)); else nextTurn(room, now, engine.meta.turnMs); }
     }
     if (!active(room).length) { stamp(room, now); return { empty: true }; }
     if (room.hostId === userId) room.hostId = active(room)[0].id;

@@ -8,7 +8,7 @@
 const crypto = require('crypto');
 const core = require('./gameCore');
 
-const ENGINES = { snakes: require('./snakesMath') };
+const ENGINES = { snakes: require('./snakesMath'), uno: require('./unoMath') };
 
 const MAX_ROOMS_PER_LOBBY = 8;
 const MAX_ROOMS_TOTAL = 300;
