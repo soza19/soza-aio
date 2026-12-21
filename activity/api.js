@@ -594,6 +594,7 @@ function mount(app, client) {
     }));
 
     require('./ludo').mount(api, { wrap, needGuild, avatarUrl, imgProxy });
+    require('./gameRooms').mount(api, { wrap, needGuild, avatarUrl, imgProxy });
 
     app.use('/api', api);
 
