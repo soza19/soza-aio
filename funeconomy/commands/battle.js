@@ -38,23 +38,29 @@ module.exports = {
         if (running.has(userId)) return;
         running.add(userId);
         try {
-            const [player, setting] = await Promise.all([
+            // Tim pemain, pengaturan, dan (25% kali) lawan pemain lain dibaca bersamaan, bukan satu per satu.
+            const wantReal = Math.random() < REAL_OPPONENT_CHANCE;
+            const realPromise = wantReal
+                ? teamUtil.pickRealOpponent(userId).then(async (real) => {
+                    if (!real) return null;
+                    const opponent = client.users.cache.get(real.userId) || await client.users.fetch(real.userId).catch(() => null);
+                    return opponent ? { real, opponent } : null;
+                }).catch(() => null)
+                : Promise.resolve(null);
+            const [player, setting, realPick] = await Promise.all([
                 teamUtil.getBattleTeam(userId),
-                settingsDb.getBattleSetting(userId)
+                settingsDb.getBattleSetting(userId),
+                realPromise
             ]);
             if (!player) return fail(message, `Create a team with the command \`${cfg.PREFIX}team add {animal}\``, 5000);
             if (onCooldown(message, 'battle')) return;
 
             let enemy = null;
             let enemyName = 'Enemy';
-            if (Math.random() < REAL_OPPONENT_CHANCE) {
-                const real = await teamUtil.pickRealOpponent(userId);
-                const opponent = real ? await client.users.fetch(real.userId).catch(() => null) : null;
-                if (real && opponent) {
-                    enemy = real.team;
-                    enemyName = userName(message.guild, opponent);
-                    if (!enemy.name) enemy.name = `${enemyName}'s team`;
-                }
+            if (realPick) {
+                enemy = realPick.real.team;
+                enemyName = userName(message.guild, realPick.opponent);
+                if (!enemy.name) enemy.name = `${enemyName}'s team`;
             }
             if (!enemy) enemy = teamUtil.generateEnemyTeam(player);
             const event = new BattleEvent({ playerName: name, enemyName });
@@ -69,9 +75,6 @@ module.exports = {
 
             await displayBattle(event, setting, (embed, files) => message.channel.send({ embeds: [embed], files, allowedMentions: { parse: [] } }),
                 { title: `${userName(message.guild, message.author)} goes into battle!`, iconURL: message.author.displayAvatarURL?.({ extension: 'png', size: 64 }) });
-
-            // Hadiah event (hanya saat event aktif)
-            if (message.guild) require('../eventReward').announceDrop(message, name);
 
             // Boss muncul sendiri kalau sering battle (peluang kecil tiap battle)
             if (message.guild) require('../boss/bossView').announce(message.channel, message.guild.id).catch((error) => console.error('[BOSS] announce failed:', error.message));
