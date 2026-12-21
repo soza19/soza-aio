@@ -1,4 +1,5 @@
 import { DiscordSDK } from '@discord/embedded-app-sdk';
+import { createHub, createLudo } from './ludoui.js';
 
 const $app = document.getElementById('app');
 const ICON = {
@@ -45,7 +46,7 @@ const PAUSE = '<svg class="fill" viewBox="0 0 24 24"><rect x="6" y="4" width="4"
 const STOP = '<svg class="fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const HEART_FILL = '<svg class="fill" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a5 5 0 0 1 8-3.9A5 5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
 
-const VERSION = '2026-12-20.12'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
+const VERSION = '2026-12-21.1'; // naik setiap ada perubahan, untuk memastikan deploy terbaru sudah terpakai
 const S = {
   token: null, guildId: null, snap: null, me: null, tab: 'home',
   data: { liked: [], history: [], playlists: [] }, recs: [], feed: [],
@@ -805,6 +806,23 @@ async function boot() {
   S.guildId = sdk.guildId;
   if (!S.guildId) return fatal('Open this in a server', 'Start the activity from a server voice channel.');
 
+  const hub = createHub({ onMusic: () => openMusic(), onLudo: () => { hub.hide(); ludo.open(); } });
+  const ludo = createLudo({ api, toast, sdk, onExit: () => hub.show() });
+  let musicStarted = false;
+  const openMusic = async () => {
+    hub.hide();
+    document.documentElement.dataset.app = 'music';
+    if (musicStarted) { poll(); return; }
+    musicStarted = true;
+    await startMusic();
+  };
+  const toHub = el('button', { id: 'tohub', 'aria-label': 'Back', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>', onclick: () => { document.documentElement.dataset.app = 'hub'; hub.show(); } }, 'Back');
+  document.body.append(toHub);
+  if (isPip()) openMusic(); else hub.show();
+  window.addEventListener('resize', () => { if (isPip() && !musicStarted) openMusic(); });
+}
+
+async function startMusic() {
   const searchBox = el('div', { class: 'search' }, el('span', { html: svg('search') }),
     el('input', { id: 'q', type: 'search', placeholder: 'Search for music…', autocomplete: 'off', oninput: onSearchInput }));
   $app.replaceChildren(el('div', { class: 'top', id: 'top' }, searchBox, el('div', { id: 'toprow' })), el('div', { class: 'main', id: 'main' }), el('div', { class: 'dock', id: 'dock' }));

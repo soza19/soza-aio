@@ -1,0 +1,87 @@
+// Teks antarmuka hub + Ludo. Bahasa disimpan per perangkat (localStorage).
+export const LANGS = [
+  { id: 'en', name: 'English', sub: 'Default' },
+  { id: 'id', name: 'Bahasa Indonesia', sub: 'Indonesian' },
+  { id: 'es', name: 'Español', sub: 'Spanish' },
+  { id: 'pt', name: 'Português', sub: 'Portuguese' },
+  { id: 'fr', name: 'Français', sub: 'French' }
+];
+
+const EN = {
+  choose: 'Choose an activity', music: 'Music', musicSub: 'Listen together in voice', ludo: 'Ludo', ludoSub: 'Play with friends',
+  back: 'Back', language: 'Language', done: 'DONE', create: '+ CREATE ROOM', openRooms: 'OPEN ROOMS',
+  roomsCount: '{r} rooms · {p} players', noRooms: 'No rooms yet. Create one!', join: 'JOIN', full: 'FULL', watch: 'WATCH', playingNow: 'IN GAME',
+  waitingRoom: 'WAITING ROOM', playersCount: '{n}/{m} players', empty: 'Empty', invite: 'INVITE FRIENDS', waiting: 'WAITING', ready: 'READY', you: 'You',
+  rules: 'RULES', rule1: 'Roll a 6 to leave home and roll again', rule2: 'Landing on an opponent captures it (star squares are safe)', rule3: 'You need the exact roll to reach the center',
+  leave: 'LEAVE', start: 'START GAME', needTwo: 'Need at least 2 players', hostStarts: 'Waiting for the host to start…', watching: 'You are watching',
+  yourTurn: 'YOUR TURN', tap: 'TAP', turnOf: "{n}'s turn", rolled: 'Rolled {n}', tapToken: 'Tap a glowing token', tapDice: 'Tap the dice to roll',
+  atHome: '{n} at home', finished: '{n} finished', left: 'Left', wins: '{n} wins!', youWin: 'You win!', playAgain: 'PLAY AGAIN', toLobby: 'LOBBY',
+  moved: '{n} moved', captured: '{n} was sent home', sixes: 'Three 6s in a row — turn lost', nomove: 'No move possible', loading: 'Loading…',
+  changeColor: 'Tap an empty seat to switch color', roomGone: 'That room is gone.', host: 'Host', turnN: 'Turn {n}', menu: 'Menu', cc: { r: 'Red', g: 'Green', y: 'Yellow', b: 'Blue' }
+};
+const ID = {
+  choose: 'Pilih aktivitas', music: 'Musik', musicSub: 'Dengarkan bareng di voice', ludo: 'Ludo', ludoSub: 'Main bareng teman',
+  back: 'Kembali', language: 'Bahasa', done: 'SELESAI', create: '+ BUAT ROOM', openRooms: 'ROOM TERBUKA',
+  roomsCount: '{r} room · {p} pemain', noRooms: 'Belum ada room. Buat satu!', join: 'GABUNG', full: 'PENUH', watch: 'TONTON', playingNow: 'MAIN',
+  waitingRoom: 'RUANG TUNGGU', playersCount: '{n}/{m} pemain', empty: 'Kosong', invite: 'AJAK TEMAN', waiting: 'MENUNGGU', ready: 'SIAP', you: 'Kamu',
+  rules: 'ATURAN', rule1: 'Lempar angka 6 untuk keluar dari kandang dan lempar lagi', rule2: 'Mendarat di lawan akan memakannya (kotak bintang aman)', rule3: 'Butuh angka pas untuk sampai ke tengah',
+  leave: 'KELUAR', start: 'MULAI MAIN', needTwo: 'Minimal 2 pemain', hostStarts: 'Menunggu host memulai…', watching: 'Kamu menonton',
+  yourTurn: 'GILIRANMU', tap: 'KETUK', turnOf: 'Giliran {n}', rolled: 'Dapat {n}', tapToken: 'Ketuk bidak yang menyala', tapDice: 'Ketuk dadu untuk melempar',
+  atHome: '{n} di kandang', finished: '{n} selesai', left: 'Keluar', wins: '{n} menang!', youWin: 'Kamu menang!', playAgain: 'MAIN LAGI', toLobby: 'LOBI',
+  moved: '{n} jalan', captured: '{n} dikirim pulang', sixes: 'Tiga angka 6 berturut-turut — giliran hangus', nomove: 'Tidak ada langkah', loading: 'Memuat…',
+  changeColor: 'Ketuk kursi kosong untuk ganti warna', roomGone: 'Room sudah tidak ada.', host: 'Host', turnN: 'Giliran {n}', menu: 'Menu', cc: { r: 'Merah', g: 'Hijau', y: 'Kuning', b: 'Biru' }
+};
+const ES = {
+  choose: 'Elige una actividad', music: 'Música', musicSub: 'Escucha juntos en voz', ludo: 'Ludo', ludoSub: 'Juega con amigos',
+  back: 'Atrás', language: 'Idioma', done: 'LISTO', create: '+ CREAR SALA', openRooms: 'SALAS ABIERTAS',
+  roomsCount: '{r} salas · {p} jugadores', noRooms: 'Aún no hay salas. ¡Crea una!', join: 'UNIRSE', full: 'LLENA', watch: 'VER', playingNow: 'JUGANDO',
+  waitingRoom: 'SALA DE ESPERA', playersCount: '{n}/{m} jugadores', empty: 'Vacío', invite: 'INVITAR AMIGOS', waiting: 'ESPERANDO', ready: 'LISTO', you: 'Tú',
+  rules: 'REGLAS', rule1: 'Saca un 6 para salir de casa y tira otra vez', rule2: 'Caer sobre un rival lo captura (las casillas con estrella son seguras)', rule3: 'Necesitas el número exacto para llegar al centro',
+  leave: 'SALIR', start: 'EMPEZAR', needTwo: 'Se necesitan al menos 2 jugadores', hostStarts: 'Esperando a que el anfitrión empiece…', watching: 'Estás viendo',
+  yourTurn: 'TU TURNO', tap: 'TOCA', turnOf: 'Turno de {n}', rolled: 'Sacó {n}', tapToken: 'Toca una ficha brillante', tapDice: 'Toca el dado para tirar',
+  atHome: '{n} en casa', finished: '{n} terminadas', left: 'Salió', wins: '¡{n} gana!', youWin: '¡Ganaste!', playAgain: 'JUGAR OTRA VEZ', toLobby: 'LOBBY',
+  moved: '{n} movió', captured: '{n} volvió a casa', sixes: 'Tres 6 seguidos — turno perdido', nomove: 'Sin movimientos', loading: 'Cargando…',
+  changeColor: 'Toca un asiento vacío para cambiar de color', roomGone: 'Esa sala ya no existe.', host: 'Anfitrión', turnN: 'Turno {n}', menu: 'Menú', cc: { r: 'Rojo', g: 'Verde', y: 'Amarillo', b: 'Azul' }
+};
+const PT = {
+  choose: 'Escolha uma atividade', music: 'Música', musicSub: 'Ouçam juntos no voice', ludo: 'Ludo', ludoSub: 'Jogue com amigos',
+  back: 'Voltar', language: 'Idioma', done: 'PRONTO', create: '+ CRIAR SALA', openRooms: 'SALAS ABERTAS',
+  roomsCount: '{r} salas · {p} jogadores', noRooms: 'Ainda não há salas. Crie uma!', join: 'ENTRAR', full: 'CHEIA', watch: 'ASSISTIR', playingNow: 'JOGANDO',
+  waitingRoom: 'SALA DE ESPERA', playersCount: '{n}/{m} jogadores', empty: 'Vazio', invite: 'CONVIDAR AMIGOS', waiting: 'AGUARDANDO', ready: 'PRONTO', you: 'Você',
+  rules: 'REGRAS', rule1: 'Tire 6 para sair de casa e jogue de novo', rule2: 'Cair em um adversário o captura (casas com estrela são seguras)', rule3: 'Você precisa do número exato para chegar ao centro',
+  leave: 'SAIR', start: 'COMEÇAR', needTwo: 'São necessários pelo menos 2 jogadores', hostStarts: 'Aguardando o anfitrião começar…', watching: 'Você está assistindo',
+  yourTurn: 'SUA VEZ', tap: 'TOQUE', turnOf: 'Vez de {n}', rolled: 'Tirou {n}', tapToken: 'Toque em uma peça brilhante', tapDice: 'Toque no dado para jogar',
+  atHome: '{n} em casa', finished: '{n} chegaram', left: 'Saiu', wins: '{n} venceu!', youWin: 'Você venceu!', playAgain: 'JOGAR DE NOVO', toLobby: 'LOBBY',
+  moved: '{n} moveu', captured: '{n} voltou para casa', sixes: 'Três 6 seguidos — vez perdida', nomove: 'Sem jogadas', loading: 'Carregando…',
+  changeColor: 'Toque em um lugar vazio para trocar de cor', roomGone: 'Essa sala não existe mais.', host: 'Anfitrião', turnN: 'Vez {n}', menu: 'Menu', cc: { r: 'Vermelho', g: 'Verde', y: 'Amarelo', b: 'Azul' }
+};
+const FR = {
+  choose: 'Choisis une activité', music: 'Musique', musicSub: 'Écoutez ensemble en vocal', ludo: 'Ludo', ludoSub: 'Joue avec tes amis',
+  back: 'Retour', language: 'Langue', done: 'OK', create: '+ CRÉER UN SALON', openRooms: 'SALONS OUVERTS',
+  roomsCount: '{r} salons · {p} joueurs', noRooms: 'Aucun salon. Crée-en un !', join: 'REJOINDRE', full: 'PLEIN', watch: 'REGARDER', playingNow: 'EN JEU',
+  waitingRoom: "SALLE D'ATTENTE", playersCount: '{n}/{m} joueurs', empty: 'Vide', invite: 'INVITER DES AMIS', waiting: 'EN ATTENTE', ready: 'PRÊT', you: 'Toi',
+  rules: 'RÈGLES', rule1: 'Fais un 6 pour sortir de la maison et rejoue', rule2: 'Tomber sur un adversaire le capture (les cases étoile sont sûres)', rule3: 'Il faut le nombre exact pour arriver au centre',
+  leave: 'QUITTER', start: 'COMMENCER', needTwo: 'Il faut au moins 2 joueurs', hostStarts: "En attente du lancement par l'hôte…", watching: 'Tu regardes',
+  yourTurn: 'À TOI', tap: 'TOUCHE', turnOf: 'Tour de {n}', rolled: 'A fait {n}', tapToken: 'Touche un pion lumineux', tapDice: 'Touche le dé pour lancer',
+  atHome: '{n} à la maison', finished: '{n} arrivés', left: 'Parti', wins: '{n} gagne !', youWin: 'Tu as gagné !', playAgain: 'REJOUER', toLobby: 'LOBBY',
+  moved: '{n} a avancé', captured: '{n} est renvoyé à la maison', sixes: 'Trois 6 de suite — tour perdu', nomove: 'Aucun coup possible', loading: 'Chargement…',
+  changeColor: 'Touche un siège vide pour changer de couleur', roomGone: "Ce salon n'existe plus.", host: 'Hôte', turnN: 'Tour {n}', menu: 'Menu', cc: { r: 'Rouge', g: 'Vert', y: 'Jaune', b: 'Bleu' }
+};
+const TABLE = { en: EN, id: ID, es: ES, pt: PT, fr: FR };
+
+let lang = 'en';
+try { const v = localStorage.getItem('soza.lang'); if (TABLE[v]) lang = v; } catch { /* penyimpanan diblokir */ }
+const subs = new Set();
+export const getLang = () => lang;
+export const onLang = (fn) => { subs.add(fn); return () => subs.delete(fn); };
+export function setLang(id) {
+  if (!TABLE[id] || id === lang) return;
+  lang = id;
+  try { localStorage.setItem('soza.lang', id); } catch { /* abaikan */ }
+  subs.forEach((fn) => fn(id));
+}
+export function t(key, vars) {
+  const v = (TABLE[lang][key] ?? EN[key] ?? key);
+  if (typeof v !== 'string') return v;
+  return vars ? v.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? '')) : v;
+}
