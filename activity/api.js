@@ -593,6 +593,8 @@ function mount(app, client) {
         res.json({ ok: true });
     }));
 
+    require('./ludo').mount(api, { wrap, needGuild, avatarUrl, imgProxy });
+
     app.use('/api', api);
 
     const posTimer = setInterval(() => {
