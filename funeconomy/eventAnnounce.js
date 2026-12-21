@@ -109,7 +109,7 @@ function render(event, now = Date.now()) {
         '',
         `**${theme.faq}**`,
         '__How to get event rewards?__',
-        `The rewards celebrating ${theme.rewardsFrom} can be obtained via hunt and battle.`,
+        `The rewards celebrating ${theme.rewardsFrom} can only be obtained via hunt, and they are rare.`,
         '__How many can I get per day?__',
         `You can get up to ${EVENT_ITEMS_PER_DAY} rewards per day!`,
         '__What does it do?__',

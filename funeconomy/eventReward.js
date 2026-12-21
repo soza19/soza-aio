@@ -1,5 +1,5 @@
 /*
- * Hadiah event: selama event aktif, hunt dan battle punya peluang menjatuhkan hadiah langsung ke inventory.
+ * Hadiah event: selama event aktif, hunt (hanya hunt, bukan battle) punya peluang kecil menjatuhkan hadiah langsung ke inventory.
  * Maksimal 10 hadiah per hari per user (reset tengah malam WIB). Jendela event dari zoo/data.js (EVENTS).
  */
 const Lootbox = require('../models/funeconomy/lootbox');
@@ -11,7 +11,7 @@ const emojis = require('./customEmoji');
 const cfg = require('./config');
 const { activeEvent } = require('./eventAnnounce');
 
-const DROP_CHANCE = 0.25; // peluang tiap hunt / battle menjatuhkan hadiah event
+const DROP_CHANCE = 0.03; // peluang tiap hunt menjatuhkan hadiah event (3%, rata-rata 1 hadiah per ~33 hunt)
 const DAILY_LIMIT = 10; // maksimal hadiah event per hari
 const FLOOT_CHANCE = 0.02; // peluang hadiah berupa fabled lootbox (kecil)
 const CASH = [1000, 10000];
@@ -123,7 +123,7 @@ async function tryDrop(userId, { now = Date.now(), rng = Math.random } = {}) {
     return { text: reward.text, count, kind, event: event.name };
 }
 
-/* Panggil setelah hunt / battle berhasil. Kirim satu baris pesan kalau dapat hadiah. Tidak pernah melempar error. */
+/* Panggil setelah hunt berhasil. Kirim satu baris pesan kalau dapat hadiah. Tidak pernah melempar error. */
 async function announceDrop(message, name) {
     try {
         const drop = await tryDrop(message.author.id);
