@@ -3,8 +3,8 @@ const { RANKS, RANK_ORDER, ANIMALS_BY_RANK, ANIMALS, EVENTS, eventActive } = req
 
 const HUNT_COST = 5;
 const LOOTBOX_CHANCE = 0.05;
-const EVENT_SPECIAL_BONUS = 2; // tambahan persen rank special selama event
 const EVENT_ANIMAL_SHARE = 0.9; // saat event, porsi hewan event di dalam rank special
+const EVENT_PET_RATE = 0.02; // peluang (persen) tiap hewan event per hewan hasil hunt, tanpa gem Special. Ubah angka ini untuk menyesuaikan tingkat kesulitan (rentang wajar 0.005-0.05).
 
 const activeEvents = (now) => Object.keys(EVENTS).filter((name) => eventActive(name, now));
 
@@ -37,9 +37,13 @@ function getRarities(opts = {}) {
         rarity.special = specialRarity;
     }
     // Selama event aktif, peluang rank special naik (hewan event ada di rank special): hunt manual hanya dengan gem Special, huntbot selalu.
-    if ((opts.special || opts.huntbot) && activeEvents(opts.now).length) {
-        rarity.common -= EVENT_SPECIAL_BONUS;
-        rarity.special += EVENT_SPECIAL_BONUS;
+    // Bonusnya dihitung supaya tiap hewan event kira-kira EVENT_PET_RATE persen (tanpa gem), berapa pun jumlah hewannya.
+    if (opts.special || opts.huntbot) {
+        const act = activeEvents(opts.now);
+        const pets = Object.values(ANIMALS).filter((a) => a.event && act.includes(a.event)).length;
+        const bonus = pets ? Math.max(0, (EVENT_PET_RATE * pets) / EVENT_ANIMAL_SHARE - RANKS.special.rarity) : 0;
+        rarity.common -= bonus;
+        rarity.special += bonus;
     }
     if (opts.huntbot) {
         rarity.bot = opts.huntbot;
