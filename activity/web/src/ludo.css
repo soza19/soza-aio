@@ -166,3 +166,4 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 @media (min-width: 700px) { .hcards { grid-template-columns: 1fr 1fr; } .hact { min-height: 190px; } }
 .hcards { width: calc(100% - 32px) !important; }
 .hdot { display: none; }
+.lbtns { display: flex; gap: 8px; }

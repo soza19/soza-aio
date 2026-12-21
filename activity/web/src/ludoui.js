@@ -1,5 +1,6 @@
 // Hub (pilih Musik / Ludo) + seluruh tampilan Ludo: lobi, ruang tunggu, papan, menu bahasa.
 // Aturan permainan ada di server (activity/ludoMath.js); file ini hanya menggambar dan mengirim aksi.
+import { play, isMuted, toggleMute } from './sound.js';
 import { t, getLang, setLang, onLang, LANGS } from './i18n.js';
 
 const h = (tag, props = {}, ...kids) => {
@@ -57,6 +58,8 @@ const ICON = {
   back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   crown: '<svg width="28" height="22" viewBox="0 0 28 22"><path d="M2 18L4 5l6 6 4-9 4 9 6-6 2 13z" fill="#ffd24d" stroke="#fff" stroke-width="2"/></svg>',
   check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+  spk: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path fill="none" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+  spkOff: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path fill="none" d="M16 9l6 6M22 9l-6 6"/></svg>',
   close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   note: '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="#fff"/><circle cx="17" cy="16" r="3" fill="#fff"/></svg>',
   dice: '<svg width="46" height="46" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff"/><g fill="#d11f2d"><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="8" cy="16" r="1.8"/><circle cx="16" cy="16" r="1.8"/></g></svg>'
@@ -122,6 +125,11 @@ function openLangSheet() {
   draw();
   document.body.append(wrap);
 }
+const soundBtn = () => {
+  const b = h('button', { class: 'lround blue', 'aria-label': 'Sound', html: isMuted() ? ICON.spkOff : ICON.spk });
+  b.onclick = () => { b.innerHTML = toggleMute() ? ICON.spkOff : ICON.spk; };
+  return b;
+};
 const globeBtn = () => h('button', { class: 'lround blue', 'aria-label': t('language'), html: ICON.globe, onclick: openLangSheet });
 
 /* ---------- hub (kaca gelap, sama seperti preview) ---------- */
@@ -187,7 +195,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
     } catch (e) { toast(e.message); toLobby(); }
   }
   function toLobby() {
-    clearTimeout(L.stepT);
+    clearTimeout(L.stepT); L.hear = false; L.lastN = -1; L.prevStatus = null; L.prevTurn = null;
     L.screen = 'lobby'; L.id = null; L.room = null; L.rev = -1; L.built = false; L.tkEls = {}; L.disp = {};
     drawLobby();
     pollLobby(true);
@@ -234,7 +242,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
     L.room = v; L.rev = v.rev;
     L.screen = 'room';
     if (first || L.gen === 0 || L.polling !== L.id) { L.polling = L.id; pollRoom(); }
-    if (v.status === 'waiting') { L.built = false; clearTimeout(L.stepT); L.tkEls = {}; L.disp = {}; drawWaiting(); }
+    if (v.status === 'waiting') { L.hear = false; L.lastN = -1; L.built = false; clearTimeout(L.stepT); L.tkEls = {}; L.disp = {}; drawWaiting(); }
     else drawBoard();
   }
 
@@ -347,14 +355,15 @@ export function createLudo({ api, toast, sdk, onExit }) {
   function stepLoop() {
     clearTimeout(L.stepT);
     const v = L.room; if (!v) return;
-    let moving = false;
+    let moving = false, stepped = false;
     for (const p of v.players) p.tokens.forEach((target, i) => {
       const key = p.color + i, cur = L.disp[key] ?? target;
       if (cur === target) { L.disp[key] = target; return; }
-      if (cur >= 0 && target > cur && target - cur <= 8) { L.disp[key] = cur + 1; moving = true; }
+      if (cur >= 0 && target > cur && target - cur <= 8) { L.disp[key] = cur + 1; moving = true; stepped = true; }
       else { L.disp[key] = target; moving = true; }
     });
     placeTokens();
+    if (stepped && L.hear) play('step');
     if (moving) L.stepT = setTimeout(stepLoop, 125);
   }
   function legalMark() {
@@ -394,7 +403,13 @@ export function createLudo({ api, toast, sdk, onExit }) {
     const mineTurn = v.turnId === me() && v.status === 'playing';
     const diceVal = v.dice && v.diceBy ? v.dice : 0;
     const rolling = v.last && v.last.n !== L.lastN && v.last.type === 'roll';
-    if (v.last && v.last.n !== L.lastN) { L.lastN = v.last.n; L.evAt = Date.now(); L.ev = eventText(v); }
+    if (v.last && v.last.n !== L.lastN) { L.lastN = v.last.n; L.evAt = Date.now(); L.ev = eventText(v); if (L.hear) soundFor(v); }
+    else if (!v.last) L.lastN = -1;
+    if (L.hear) {
+      if (v.status === 'finished' && L.prevStatus !== 'finished') play(v.winner === me() ? 'win' : 'lose', 600);
+      else if (v.status === 'playing' && v.turnId === me() && v.phase === 'roll' && !(L.prevTurn === me() && L.prevPhase === 'roll')) play('turn', v.last?.type === 'move' ? 500 : 250);
+    }
+    L.prevStatus = v.status; L.prevTurn = v.turnId; L.prevPhase = v.phase; L.hear = true;
     for (const k of COLORS) {
       const p = by[k];
       if (!p || p.id !== (v.turnId || diceHolder) || v.status !== 'playing') continue;
@@ -409,7 +424,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
     const winner = v.status === 'finished' && v.players.find((p) => p.id === v.winner);
     const tot = v.last?.n ?? 0;
     put(
-      head(backBtn(() => confirmLeave(v)), h('div', { class: 'lcenter' }, h('div', { class: 'llogo sm' }, t('ludo')), h('div', { class: 'lturnn' }, t('turnN', { n: tot }))), globeBtn()),
+      head(backBtn(() => confirmLeave(v)), h('div', { class: 'lcenter' }, h('div', { class: 'llogo sm' }, t('ludo')), h('div', { class: 'lturnn' }, t('turnN', { n: tot }))), h('div', { class: 'lbtns' }, soundBtn(), globeBtn())),
       h('div', { class: 'lpbar' }, cards.r, cards.g),
       board,
       h('div', { class: 'lpbar bottom' }, cards.b, cards.y),
@@ -419,6 +434,15 @@ export function createLudo({ api, toast, sdk, onExit }) {
     stepLoop();
     runTimer(v);
     if (L.ev && Date.now() - L.evAt < 3500) { clearTimeout(L.evT); L.evT = setTimeout(() => { if (L.room && L.screen === 'room') root.querySelector('.lfoot') && (root.querySelector('.lfoot').textContent = status(L.room)); L.ev = ''; }, 3600 - (Date.now() - L.evAt)); }
+  }
+  function soundFor(v) {
+    const l = v.last;
+    if (l.type === 'roll' || l.type === 'nomove' || l.type === 'triple6') { play('dice'); if (l.dice === 6) play('six', 480); return; }
+    if (l.type === 'move') {
+      const steps = Math.max(1, Math.min(8, (l.to ?? 0) - (l.from ?? 0)));
+      if (l.captured && l.captured.length) play('capture', steps * 125 + 60);
+      else if (l.reached) play('home', steps * 125 + 60);
+    }
   }
   function runTimer(v) {
     const bar = root.querySelector('.ltimer i');
