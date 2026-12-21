@@ -15,7 +15,7 @@ esbuild.buildSync({
     target: ['es2020'],
     outfile: path.join(dist, 'app.js')
 });
-fs.copyFileSync(path.join(__dirname, 'src', 'style.css'), path.join(dist, 'style.css'));
+fs.writeFileSync(path.join(dist, 'style.css'), fs.readFileSync(path.join(__dirname, 'src', 'style.css'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'src', 'ludo.css'), 'utf8'));
 // Tambahkan kode versi (hash isi file) ke alamat file, supaya perubahan baru tidak tertahan cache
 const hash = (file) => require('crypto').createHash('md5').update(fs.readFileSync(path.join(dist, file))).digest('hex').slice(0, 10);
 const html = fs.readFileSync(path.join(__dirname, 'src', 'index.html'), 'utf8')
