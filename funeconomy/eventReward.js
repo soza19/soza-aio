@@ -58,7 +58,7 @@ async function grant(userId, kind, rng) {
     if (kind === 'cash') {
         const n = between(CASH, rng);
         await Economy.add(userId, n);
-        return { text: `${cfg.CASH_EMOJI} **${fmt(n)}**`, amount: n };
+        return { text: `${cfg.CASH_EMOJI} **${fmt(n)} Cash**`, amount: n };
     }
     if (kind === 'lootbox') {
         const n = between(BOX, rng);
