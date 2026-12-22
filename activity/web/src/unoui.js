@@ -85,10 +85,14 @@ export function unoDraw(c, v) {
   const redraw = () => unoDraw(c, c.L.room);
 
   // lawan
-  const opps = v.players.filter((p) => p.id !== mine);
-  const oppEls = opps.map((p) => {
+  // Urutan searah jarum jam mulai dari pemain setelah kita, lalu disebar ke tepi meja (kiri, atas, kanan).
+  const myIdx = Math.max(0, v.players.findIndex((p) => p.id === mine));
+  const opps = [...v.players.slice(myIdx + 1), ...v.players.slice(0, myIdx)].filter((p) => p.id !== mine);
+  const SLOTS = { 1: ['T'], 2: ['L', 'R'], 3: ['L', 'T', 'R'], 4: ['L', 'TL', 'TR', 'R'], 5: ['L', 'TL', 'T', 'TR', 'R'] };
+  const slots = SLOTS[Math.min(5, opps.length)] || [];
+  const oppEls = opps.map((p, i) => {
     const n = st.counts[p.id] ?? 0, turn = playing && v.turnId === p.id;
-    return h('div', { 'data-id': p.id, class: `uopp ${turn ? 'turn' : ''}${p.left ? ' off' : ''}` },
+    return h('div', { 'data-id': p.id, class: `uopp uslot-${slots[i] || 'T'} ${turn ? 'turn' : ''}${p.left ? ' off' : ''}` },
       h('div', { class: 'ufan' }, fanCards(h, p.left ? 0 : n)),
       c.avatar(p, 40), h('b', {}, p.name), h('small', {}, p.left ? t('left') : t('uCards', { n })),
       !p.left && n === 1 && h('span', { class: 'uone' }, t('uOne')),
@@ -122,7 +126,7 @@ export function unoDraw(c, v) {
 
   c.put(
     c.head(c.backBtn(() => c.confirmLeave(v)), h('div', { class: 'lcenter' }, h('div', { class: 'llogo sm' }, t('g_uno'))), h('div', { class: 'lbtns' }, c.soundBtn(), c.globeBtn())),
-    h('div', { class: 'lgrid' }, h('div', { class: 'lmain' }, h('div', { class: 'uopps' }, oppEls), h('div', { class: 'utable' }, deck, h('div', { class: 'umid' }, topEl, dirEl))),
+    h('div', { class: 'lgrid' }, h('div', { class: 'lmain' }, h('div', { class: 'uarena' }, oppEls, h('div', { class: 'utable' }, deck, h('div', { class: 'umid' }, topEl, dirEl)))),
     h('div', { class: 'lside' }, h('div', { class: 'lfoot ltext' }, msg),
     h('div', { class: `umine${myTurn ? ' turn' : ''}` },
       h('div', { class: 'umeta' }, c.avatar(mineP || { name: '?', color: 'r' }, 30), h('b', {}, t('you')), h('small', {}, t('uCards', { n: (st.hand || []).length })), myTurn && h('div', { class: 'ltimer' }, h('i', {})),

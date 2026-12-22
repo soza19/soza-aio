@@ -106,7 +106,39 @@ function boardSvg() {
 }
 
 const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-const diceEl = (n, cls = '') => h('div', { class: `ldie ${cls}` }, Array.from({ length: 9 }, (_, i) => h('i', { class: (PIPS[n] || []).includes(i) ? '' : 'o' })));
+// Dadu kubus 3D: 6 sisi (1 depan, 6 belakang, 3 kanan, 4 kiri, 2 atas, 5 bawah; sisi berhadapan berjumlah 7).
+const DFACE = { 1: 'rotateY(0deg)', 6: 'rotateY(180deg)', 3: 'rotateY(90deg)', 4: 'rotateY(-90deg)', 2: 'rotateX(90deg)', 5: 'rotateX(-90deg)' };
+const DNORM = { 1: [0, 0, 1], 6: [0, 0, -1], 3: [1, 0, 0], 4: [-1, 0, 0], 2: [0, -1, 0], 5: [0, 1, 0] };
+const DROT = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] }; // [rotateX, rotateY] supaya sisi n menghadap depan
+const DTILT = [0, 0]; // diam menghadap lurus: hanya sisi hasil yang terlihat
+const rotX = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c]; };
+const rotY = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; };
+const rad = (d) => d * Math.PI / 180;
+// Setelah berhenti, sisi hasil dibuat terang penuh (dari atas ke bawah: lebih terang ke lebih gelap kalau ada sisi lain yang terlihat).
+function shadeDie(el, n) {
+  const [ax, ay] = DROT[n] || DROT[1];
+  const world = Object.entries(DNORM).map(([f, v]) => {
+    let w = rotX(rotY(v, rad(ay)), rad(ax));
+    w = rotY(rotX(w, rad(DTILT[0])), rad(DTILT[1]));
+    return { f, w };
+  }).filter((o) => o.w[2] > 0.05);
+  const byTop = [...world].sort((a, b) => a.w[1] - b.w[1]);
+  const lum = [1, 0.95, 0.82];
+  byTop.forEach((o, i) => { const face = el.querySelector(`.dface.f${o.f}`); if (face) face.style.filter = `brightness(${lum[i] ?? 0.78})`; });
+}
+const diceEl = (n, cls = '') => {
+  const k = DROT[n] ? n : 1;
+  const face = (f) => h('div', { class: `dface f${f}`, style: `transform: ${DFACE[f]} translateZ(calc(var(--ds) / 2))` },
+    Array.from({ length: 9 }, (_, i) => h('i', { class: (PIPS[f] || []).includes(i) ? '' : 'o' })));
+  const rolling = /\brolling\b/.test(cls);
+  const cube = h('div', { class: `dcube${rolling ? ' spin' : ''}`, style: `--ax: ${DROT[k][0]}deg; --ay: ${DROT[k][1]}deg` }, [1, 2, 3, 4, 5, 6].map(face));
+  const el = h('div', { class: `ldie ${cls}` }, h('div', { class: 'dtilt' }, cube));
+  if (rolling) {
+    cube.addEventListener('animationend', () => shadeDie(el, k), { once: true });
+    setTimeout(() => shadeDie(el, k), 1100);
+  } else shadeDie(el, k);
+  return el;
+};
 
 function avatar(p, size) {
   const c = p && CSS[p.color] || '#6a5de0';

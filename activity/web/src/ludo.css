@@ -82,11 +82,36 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 .ldicew.tapme { cursor: pointer; animation: lbob 0.9s ease-in-out infinite; }
 @keyframes lbob { 50% { transform: translateY(-4px); } }
 .ltap { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); background: #ffe14a; color: #5a2a00; font-size: 10px; padding: 2px 7px; border-radius: 8px; white-space: nowrap; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); text-shadow: none; }
-.ldie { width: 44px; height: 44px; border-radius: 11px; background: linear-gradient(145deg, #fff, #dfe6f2); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 7px; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); transform: rotate(-9deg); }
-.ldie.glow { box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 0 0 3px #ffe14a, 0 0 16px #ffe14a; }
-.ldie i { width: 8px; height: 8px; border-radius: 50%; background: #15151f; place-self: center; } .ldie i.o { opacity: 0; }
-.ldie.rolling { animation: lroll 0.5s ease-out; }
-@keyframes lroll { 0% { transform: rotate(-380deg) scale(0.6); } 70% { transform: rotate(0deg) scale(1.12); } 100% { transform: rotate(-9deg) scale(1); } }
+.ldie { --ds: 44px; width: var(--ds); height: var(--ds); position: relative; perspective: 260px; }
+.ldie.glow { filter: drop-shadow(0 0 3px #ffe14a) drop-shadow(0 0 10px #ffe14a); }
+.dtilt { position: absolute; inset: 0; transform-style: preserve-3d; transform: scale(0.86); }
+.dcube { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--ax)) rotateY(var(--ay)); }
+.dface { position: absolute; inset: 0; border-radius: 22%; background: linear-gradient(145deg, #fff, #dfe6f2); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 15%; backface-visibility: hidden; box-shadow: inset 0 0 0 1px rgba(20, 20, 50, 0.18), inset 0 -3px 5px rgba(20, 20, 50, 0.1); transition: filter 0.2s; }
+.dface i { width: 100%; height: 100%; max-width: 8px; max-height: 8px; border-radius: 50%; background: #15151f; place-self: center; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25); } .dface i.o { opacity: 0; }
+.ldie::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: -6px; height: 7px; border-radius: 50%; background: rgba(0, 0, 0, 0.35); filter: blur(3px); z-index: -1; }
+.ldie.rolling { animation: ltoss 0.95s cubic-bezier(0.3, 0.5, 0.4, 1) both; }
+.ldie.rolling::after { animation: lshadow 0.95s cubic-bezier(0.3, 0.5, 0.4, 1) both; }
+.dcube.spin .f2 { filter: brightness(0.97); } .dcube.spin .f3 { filter: brightness(0.86); } .dcube.spin .f4 { filter: brightness(0.8); } .dcube.spin .f5 { filter: brightness(0.74); } .dcube.spin .f6 { filter: brightness(0.9); }
+.dcube.spin { animation: dspin 0.95s cubic-bezier(0.25, 0.6, 0.35, 1) both; }
+@keyframes dspin {
+  0% { transform: rotateX(calc(var(--ax) - 900deg)) rotateY(calc(var(--ay) - 720deg)); }
+  100% { transform: rotateX(var(--ax)) rotateY(var(--ay)); }
+}
+@keyframes ltoss {
+  0% { transform: translateY(8px) scale(0.7); }
+  30% { transform: translateY(-50px) scale(1.2); }
+  56% { transform: translateY(0) scale(1); }
+  72% { transform: translateY(-16px) scale(1.05); }
+  88% { transform: translateY(0) scale(1); }
+  94% { transform: translateY(-4px) scale(1.01); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes lshadow {
+  0%, 56%, 88%, 100% { transform: scale(1); opacity: 1; }
+  30% { transform: scale(0.55); opacity: 0.4; }
+  72% { transform: scale(0.8); opacity: 0.7; }
+}
+@media (prefers-reduced-motion: reduce) { .ldie.rolling, .ldie.rolling::after, .dcube.spin { animation: none; } }
 .lboard { --bs: min(calc(100vw - 24px), calc(100vh - 330px), 600px); position: relative; width: var(--bs); height: var(--bs); margin: 6px auto 0; border-radius: 12px; background: #1a1446; padding: 0; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35), 0 0 0 4px #fff; overflow: hidden; touch-action: manipulation; }
 #ludo { --bs: min(calc(100vw - 24px), calc(100vh - 330px), 600px); }
 .lsvg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -212,11 +237,15 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 .sdicebar { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 22px; min-height: 80px; }
 .sdice { position: relative; min-height: 52px; }
 .sdice.tapme { cursor: pointer; animation: lbob 0.9s ease-in-out infinite; }
-.sdice .ldie { width: 52px; height: 52px; padding: 8px; }
+.sdice .ldie { --ds: 52px; }
 
 /* Uno */
-.uopps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 12px 10px 0; width: min(100%, 560px); }
-.uopp { position: relative; flex: 1 1 86px; max-width: 120px; background: rgba(0, 0, 0, 0.25); border: 3px solid rgba(255, 255, 255, 0.4); border-radius: 16px; padding: 7px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); min-width: 0; }
+.uarena { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto; gap: 14px 6px; align-items: center; padding: 12px 10px 0; width: min(100%, 560px); box-sizing: border-box; }
+.uarena .utable { grid-column: 2; grid-row: 2; margin: 0; gap: 20px; }
+.uslot-L { grid-column: 1; grid-row: 2; justify-self: start; } .uslot-R { grid-column: 3; grid-row: 2; justify-self: end; }
+.uslot-T { grid-column: 2; grid-row: 1; justify-self: center; }
+.uslot-TL { grid-column: 1; grid-row: 1; justify-self: start; } .uslot-TR { grid-column: 3; grid-row: 1; justify-self: end; }
+.uopp { position: relative; flex: none; width: 84px; box-sizing: border-box; background: rgba(0, 0, 0, 0.25); border: 3px solid rgba(255, 255, 255, 0.4); border-radius: 16px; padding: 7px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); min-width: 0; }
 .uopp b { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 900; }
 .uopp small { font-size: 11px; opacity: 0.9; }
 .uopp.turn { border-color: #fff; background: rgba(255, 255, 255, 0.2); box-shadow: 0 0 18px rgba(255, 255, 255, 0.6); }
@@ -266,18 +295,18 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 .lseat.w { background: linear-gradient(#f4f2ff, #b9b4d6); color: #26233f; text-shadow: none; }
 .lseat.k { background: linear-gradient(#55557a, #20203a); }
 .lwincard.w { background: linear-gradient(#8f8bd8, #3a3590); } .lwincard.k { background: linear-gradient(#4a4a70, #1b1b32); }
-.cboard { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: min(calc(100% - 20px), 54vh, 460px); aspect-ratio: 1; margin: 6px auto; border: 4px solid #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35); touch-action: manipulation; }
-.csq { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.cboard { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); width: min(calc(100% - 20px), 54vh, 460px); aspect-ratio: 1; margin: 6px auto; border: 4px solid #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35); touch-action: manipulation; }
+.csq { min-width: 0; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .csq.lt { background: #ecd9b0; } .csq.dk { background: #b5834f; }
 .csq.lm::before { content: ''; position: absolute; inset: 0; background: rgba(255, 224, 70, 0.5); }
 .csq.sel::before { content: ''; position: absolute; inset: 0; background: rgba(60, 200, 90, 0.6); }
 .csq.chk { box-shadow: inset 0 0 0 100px rgba(230, 40, 50, 0.45); }
-.csq .cp { position: relative; width: 92%; height: 92%; z-index: 1; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.35)); }
+.csq .cp { position: relative; width: 98%; height: 98%; z-index: 1; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.35)); }
 .csq .cp.slide { z-index: 8; animation: cjump 0.42s ease-in-out; }
 @keyframes cjump { 0% { transform: translate(var(--dx), var(--dy)) scale(1); } 50% { transform: translate(calc(var(--dx) / 2), calc(var(--dy) / 2 - 38%)) scale(1.3); } 82% { transform: translate(0, 0) scale(0.92, 1.06); } 100% { transform: none; } }
 .cpc { width: 100%; height: 100%; display: block; }
 
-.cdot { position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(20, 90, 40, 0.55); z-index: 2; pointer-events: none; }
+.cdot { position: absolute; width: 28%; aspect-ratio: 1; height: auto; border-radius: 50%; background: rgba(20, 90, 40, 0.55); z-index: 2; pointer-events: none; }
 .cring { position: absolute; inset: 4%; border-radius: 50%; border: 4px solid rgba(20, 90, 40, 0.6); z-index: 2; pointer-events: none; }
 .crk, .cfl { position: absolute; font-style: normal; font-size: 10px; font-weight: 800; opacity: 0.75; z-index: 0; pointer-events: none; }
 .crk { top: 2px; left: 3px; } .cfl { bottom: 1px; right: 3px; }
@@ -363,7 +392,7 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
   .spl { width: 100%; margin-top: 0; }
   .sdicebar { margin-top: 10px; }
   /* Uno */
-  .utable { margin: 10px 0 6px; } .uopps { padding-top: 0; }
+  .utable { margin: 10px 0 6px; } .uarena { padding-top: 0; } .uarena .utable { margin: 0; }
   .umine { max-width: 440px; } .uhand { min-height: 130px; padding-top: 18px; }
   /* Poker */
   .pseats, .ptable { margin-top: 4px; width: 100%; max-width: 440px; } .pmine { width: 100%; margin-top: 4px; } .pbtns { margin-top: 8px; }
