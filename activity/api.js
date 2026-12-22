@@ -391,6 +391,8 @@ function mount(app, client) {
             req.user = await userFromToken(token);
             const guildId = String(req.headers['x-guild-id'] || '');
             req.guild = guildId ? client.guilds.cache.get(guildId) : null;
+            // Id instance Activity: dipakai Games sebagai kunci lobi saat dibuka di DM/grup (tanpa server).
+            req.instanceId = String(req.headers['x-instance-id'] || '').replace(/[^\w.-]/g, '').slice(0, 100);
             next();
         } catch {
             res.status(401).json({ error: 'Login expired.' });

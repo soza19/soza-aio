@@ -24,6 +24,7 @@ function mount(api, ctx, engines = ENGINES) {
     const { wrap, needGuild, avatarUrl, imgProxy } = ctx;
     const fail = (res, message, status = 400) => res.status(status).json({ error: message });
     const lobbyKey = (req, res, game) => {
+        if (!req.guild && req.instanceId) return `i:${req.instanceId}:${game}`; // DM / grup: satu lobi per instance Activity
         if (!needGuild(req, res)) return null;
         const channelId = req.guild.voiceStates.cache.get(req.user.id)?.channelId;
         if (!channelId) { res.status(403).json({ error: 'Join a voice channel first.' }); return null; }
