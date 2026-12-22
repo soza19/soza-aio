@@ -53,7 +53,7 @@ async function takeSlot(userId, today) {
 async function grant(userId, kind, rng) {
     if (kind === 'floot') {
         await Lootbox.updateOne({ userId }, { $inc: { fboxcount: 1 } });
-        return { text: `${emojis.floot()} **1 fabled lootbox**`, amount: 1 };
+        return { text: `${emojis.floot()} **1 Fabled Lootbox**`, amount: 1 };
     }
     if (kind === 'cash') {
         const n = between(CASH, rng);
@@ -63,21 +63,21 @@ async function grant(userId, kind, rng) {
     if (kind === 'lootbox') {
         const n = between(BOX, rng);
         await Lootbox.updateOne({ userId }, { $inc: { boxcount: n } });
-        return { text: `${emojis.lootbox()} **${n} lootbox**`, amount: n };
+        return { text: `${emojis.lootbox()} **${n} Lootbox**`, amount: n };
     }
     if (kind === 'crate') {
         const n = between(BOX, rng);
         await crateDb.addCrates(userId, n);
-        return { text: `${emojis.crate()} **${n} weapon crate**`, amount: n };
+        return { text: `${emojis.crate()} **${n} Weapon Crate**`, amount: n };
     }
     if (kind === 'gem') {
         const gem = Object.values(gems.GEMS).find((g) => g.type === 'Special' && g.rank === 'fabled');
         await gems.addGems(userId, { [gem.key]: 1 });
-        return { text: `${gem.emoji} **1 fabled special gem**`, amount: 1 };
+        return { text: `${gem.emoji} **1 Fabled Special Gem**`, amount: 1 };
     }
     const n = between(SHARDS, rng);
     await Crate.updateOne({ userId }, { $inc: { shards: n } }, { upsert: true });
-    return { text: `${emojis.shard()} **${fmt(n)} weapon shards**`, amount: n };
+    return { text: `${emojis.shard()} **${fmt(n)} Weapon Shards**`, amount: n };
 }
 
 const KINDS = ['cash', 'lootbox', 'crate', 'gem', 'shards'];
