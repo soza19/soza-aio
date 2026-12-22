@@ -490,10 +490,11 @@ export function createLudo({ api, toast, sdk, onExit }) {
     const tot = v.last?.n ?? 0;
     put(
       head(backBtn(() => confirmLeave(v)), h('div', { class: 'lcenter' }, h('div', { class: 'llogo sm' }, t('ludo')), h('div', { class: 'lturnn' }, t('turnN', { n: tot }))), h('div', { class: 'lbtns' }, soundBtn(), globeBtn())),
-      h('div', { class: 'lpbar' }, cards.r, cards.g),
-      board,
-      h('div', { class: 'lpbar bottom' }, cards.b, cards.y),
-      h('div', { class: 'lfoot ltext' }, msg),
+      h('div', { class: 'lgrid lgludo' },
+        h('div', { class: 'lpbar' }, cards.r, cards.g),
+        board,
+        h('div', { class: 'lpbar bottom' }, cards.b, cards.y),
+        h('div', { class: 'lfoot ltext' }, msg)),
       winner && winOverlay(v, winner));
     legalMark();
     stepLoop();
@@ -537,8 +538,27 @@ export function createLudo({ api, toast, sdk, onExit }) {
     root.append(box);
   }
 
+  // Layar desktop lebar: Uno dan Poker diperbesar (zoom) sampai hampir memenuhi tinggi layar. Chess, Ular Tangga dan Ludo sudah menyesuaikan tinggi layar sendiri.
+  function fitDesktop() {
+    const grid = root.querySelector('.lgrid');
+    if (!grid || (L.game !== 'uno' && L.game !== 'poker')) return;
+    grid.style.zoom = '';
+    let wide = false; try { wide = matchMedia('(orientation: landscape)').matches; } catch { /* ignore */ }
+    if (!wide || innerWidth < 1000 || innerHeight < 560) return;
+    let z = 1;
+    for (let i = 0; i < 3; i++) {
+      grid.style.zoom = String(z);
+      const r = grid.getBoundingClientRect(), room = innerHeight - 12;
+      const next = Math.max(1, Math.min(1.6, z * (room - r.top / 1) / Math.max(1, r.height)));
+      if (Math.abs(next - z) < 0.03) break;
+      z = next;
+    }
+    grid.style.zoom = z > 1.04 ? z.toFixed(2) : '';
+  }
+
   function drawGame() {
     ({ uno: unoDraw, chess: chessDraw, poker: pokerDraw }[L.game] || snakesDraw)({ h, put, head, backBtn, soundBtn, globeBtn, avatar, t, play, me, act, confirmLeave, winOverlay, toLobby, L, CSS, diceEl, pawnSvg, isMuted }, L.room);
+    fitDesktop();
   }
 
   function redraw() {

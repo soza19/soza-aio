@@ -383,6 +383,13 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
   #ludo .lgrid { margin-top: 8px !important; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; width: calc(100% - 28px); max-width: 1040px; margin-left: auto; margin-right: auto; align-items: center; }
   #ludo .lmain, #ludo .lside { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
   #ludo .lside > * { width: 100%; max-width: 440px; }
+  /* Ludo: papan besar di kiri, kartu pemain dan pesan di kanan */
+  #ludo .lgludo { --lbs: clamp(200px, min(calc(100vh - 92px), 54vw), 640px); grid-template-columns: var(--lbs) minmax(0, 420px); grid-template-areas: "board top" "board bottom" "board foot"; align-content: center; justify-content: center; gap: 12px 22px; }
+  #ludo .lgludo .lboard { --bs: var(--lbs); grid-area: board; margin: 0; }
+  #ludo .lgludo .lpbar { --bs: var(--lbs); width: 100%; height: auto; margin: 0; align-self: end; grid-area: top; gap: 10px; }
+  #ludo .lgludo .lpbar.bottom { grid-area: bottom; align-self: start; height: auto; }
+  #ludo .lgludo .lpcard { max-width: none; }
+  #ludo .lgludo .lfoot { grid-area: foot; margin: 0; align-self: start; }
   /* Catur */
   .lmain { --cb: clamp(220px, calc(100vh - 170px), 560px); }
   .cboard, .cstrip { width: var(--cb); }
