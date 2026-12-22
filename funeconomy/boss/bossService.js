@@ -58,6 +58,13 @@ async function useTicket(userId, now = Date.now()) {
     return !!reset;
 }
 
+/* Isi penuh tiket hari ini (dipakai /bossticket). Return jumlah tiket yang ditambahkan. */
+async function refillTickets(userId, now = Date.now()) {
+    const before = await ticketsLeft(userId, now);
+    await BossTicket.updateOne({ userId, day: crateDb.dayNumber(now) }, { $set: { used: 0 } });
+    return CONFIG.TICKETS_PER_DAY - before;
+}
+
 const refundTicket = (userId) => BossTicket.updateOne({ userId, used: { $gt: 0 } }, { $inc: { used: -1 } }).catch(() => {});
 
 /* ---- Boss ---- */
@@ -278,5 +285,5 @@ async function fight({ bossId, userId, playerTeam, playerName }) {
 }
 
 module.exports = {
-    CONFIG, activeBoss, latestBoss, canSummonAfterDefeat, maybeSpawn, ticketsLeft, useTicket, refundTicket, currentBoss, defeatedCount, buildAnimals, topDamage, isAlive, fight, spawn
+    CONFIG, activeBoss, latestBoss, canSummonAfterDefeat, maybeSpawn, ticketsLeft, useTicket, refundTicket, refillTickets, currentBoss, defeatedCount, buildAnimals, topDamage, isAlive, fight, spawn
 };
