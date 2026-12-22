@@ -63,8 +63,10 @@ module.exports = async (client, config, colors) => {
         // Command "Launch" untuk Activity dibuat Discord sendiri saat Activities diaktifkan di Developer Portal.
         // rest.put menimpa semua command, jadi command itu harus ikut dikirim supaya tidak terhapus.
         const entryPoint = registeredCommands.find((c) => c.type === 4);
-        const body = entryPoint
-            ? [...commands, {
+        // Kalau command Launch belum ada (mis. terhapus oleh pendaftaran lama), buat lagi.
+        // handler 2 = Discord sendiri yang membuka Activity, bot tidak perlu membalas.
+        const launchCommand = entryPoint
+            ? {
                 id: entryPoint.id,
                 name: entryPoint.name,
                 description: entryPoint.description,
@@ -72,9 +74,22 @@ module.exports = async (client, config, colors) => {
                 handler: entryPoint.handler,
                 integration_types: entryPoint.integration_types,
                 contexts: entryPoint.contexts
-            }]
-            : commands;
-        await rest.put(globalRoute, { body });
+            }
+            : {
+                name: 'launch',
+                description: 'Launch an Activity',
+                type: 4,
+                handler: 2,
+                integration_types: [0, 1],
+                contexts: [0, 1, 2]
+            };
+        try {
+            await rest.put(globalRoute, { body: [...commands, launchCommand] });
+        } catch (error) {
+            // Activities belum aktif di Developer Portal: daftarkan command biasa saja.
+            console.log(`${colors.yellow}[ LAUNCH ] Launch command skipped: ${error.message}${colors.reset}`);
+            await rest.put(globalRoute, { body: commands });
+        }
         console.log(`${colors.green}[ LOADER ] Successfully loaded ${commands.length} global slash commands ✅${colors.reset}`);
 
         if (guildCommands.length && !guildId) {
