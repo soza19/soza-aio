@@ -49,7 +49,11 @@ module.exports = {
             option.setName('message')
                 .setDescription('The message you want the bot to say')
                 .setRequired(true)
-                .setMaxLength(1500)),
+                .setMaxLength(1500))
+        .addStringOption(option =>
+            option.setName('edit')
+                .setDescription('Optional: ID or link of a message sent by the bot to edit instead of posting a new one')
+                .setRequired(false)),
 
     async execute(interaction) {
         if (!interaction.isChatInputCommand?.()) {
@@ -84,6 +88,9 @@ module.exports = {
      
         userCooldowns.set(userId, now + COOLDOWN_TIME);
 
+        const editTarget = interaction.options.getString('edit');
+        if (editTarget) return await this.editMessage(interaction, editTarget, message);
+
         await interaction.deferReply({ ephemeral: true });
 
     
@@ -111,6 +118,33 @@ module.exports = {
 
     
         await interaction.channel.send({ content: message });
+    },
+
+    /** Ubah pesan bot yang dikirim lewat /say (atau pesan teks biasa milik bot). `target` = ID pesan atau link pesan. */
+    async editMessage(interaction, target, content) {
+        const fail = (text) => interaction.reply({ content: `❌ ${text}`, ephemeral: true });
+        const match = target.trim().match(/^(?:https?:\/\/(?:\w+\.)?discord(?:app)?\.com\/channels\/(\d+)\/(\d+)\/(\d+)|(\d{15,25}))$/);
+        if (!match) return await fail('Invalid message. Use the message ID or the "Copy Message Link" link.');
+
+        let channel = interaction.channel;
+        const messageId = match[3] || match[4];
+        if (match[1]) {
+            if (match[1] !== interaction.guildId) return await fail('That message is from another server.');
+            channel = interaction.guild.channels.cache.get(match[2]) || await interaction.guild.channels.fetch(match[2]).catch(() => null);
+        }
+        if (!channel?.isTextBased?.()) return await fail('Channel not found.');
+
+        const target_ = await channel.messages.fetch(messageId).catch(() => null);
+        if (!target_) return await fail('Message not found. If you used only the ID, run the command in the same channel as that message.');
+        if (target_.author?.id !== interaction.client.user.id) return await fail('I can only edit my own messages.');
+        if (target_.flags?.has?.(MessageFlags.IsComponentsV2)) return await fail('That message uses a special layout and cannot be edited with /say.');
+
+        try {
+            await target_.edit({ content });
+        } catch (error) {
+            return await fail(`Could not edit the message: ${error.message}`);
+        }
+        return await interaction.reply({ content: `✅ Message edited: ${target_.url}`, ephemeral: true });
     },
 
     checkMessageSafety(message) {
