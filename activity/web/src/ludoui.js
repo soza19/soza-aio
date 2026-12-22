@@ -245,7 +245,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
     } catch (e) { toast(e.message); toLobby(); }
   }
   function toLobby() {
-    clearTimeout(L.stepT); snakesReset(); unoReset(); chessReset(); pokerReset(); L.hear = false; L.lastN = -1; L.prevStatus = null; L.prevTurn = null;
+    clearTimeout(L.stepT); snakesReset(); unoReset(); chessReset(); pokerReset(); L.hear = false; L.lastN = -1; L.holdTap = 0; L.prevStatus = null; L.prevTurn = null;
     L.screen = 'lobby'; L.id = null; L.room = null; L.rev = -1; L.built = false; L.tkEls = {}; L.disp = {};
     drawLobby();
     pollLobby(true);
@@ -292,7 +292,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
     L.room = v; L.rev = v.rev;
     L.screen = 'room';
     if (first || L.gen === 0 || L.polling !== L.id) { L.polling = L.id; pollRoom(); }
-    if (v.status === 'waiting') { L.hear = false; L.lastN = -1; L.built = false; clearTimeout(L.stepT); snakesReset(); unoReset(); chessReset(); pokerReset(); L.tkEls = {}; L.disp = {}; drawWaiting(); }
+    if (v.status === 'waiting') { L.hear = false; L.lastN = -1; L.holdTap = 0; L.built = false; clearTimeout(L.stepT); snakesReset(); unoReset(); chessReset(); pokerReset(); L.tkEls = {}; L.disp = {}; drawWaiting(); }
     else if (L.game === 'ludo') drawBoard();
     else drawGame();
   }
@@ -470,9 +470,19 @@ export function createLudo({ api, toast, sdk, onExit }) {
     COLORS.forEach((k) => { cards[k] = pCard(k, by[k], v); });
     const mineTurn = v.turnId === me() && v.status === 'playing';
     const diceVal = v.dice && v.diceBy ? v.dice : 0;
-    const rolling = v.last && v.last.n !== L.lastN && v.last.type === 'roll';
-    if (v.last && v.last.n !== L.lastN) { L.lastN = v.last.n; L.evAt = Date.now(); L.ev = eventText(v); if (L.hear) soundFor(v); }
-    else if (!v.last) L.lastN = -1;
+    // Dadu dilempar dengan animasi di semua kasus (juga saat tidak ada bidak yang bisa jalan atau hanya ada satu pilihan).
+    // Kalau giliran langsung pindah ke pemain lain, dadu tetap ditampilkan sebentar dan dadu pemain berikutnya baru muncul sesudahnya.
+    const ev = v.last, newEv = !!ev && ev.n !== L.lastN;
+    const diceEv = !!ev && ev.dice != null && ['roll', 'nomove', 'move', 'triple6'].includes(ev.type);
+    const pickAfterRoll = !!ev && ev.type === 'move' && L.prevEvType === 'roll' && L.prevEvId === ev.id;
+    const rolling = newEv && diceEv && !pickAfterRoll;
+    if (newEv) {
+      L.lastN = ev.n; L.evAt = Date.now(); L.ev = eventText(v); L.prevEvType = ev.type; L.prevEvId = ev.id; if (L.hear) soundFor(v);
+      if (rolling && L.hear && v.status === 'playing' && v.turnId !== ev.id) { L.holdTap = Date.now() + 1900; L.holdBy = ev.id; L.holdDice = ev.dice; }
+    } else if (!ev) L.lastN = -1;
+    const held = Date.now() < (L.holdTap || 0);
+    clearTimeout(L.holdT);
+    if (held) L.holdT = setTimeout(() => { if (L.on && L.game === 'ludo' && L.room && L.room.status === 'playing') drawBoard(); }, L.holdTap - Date.now() + 40);
     if (L.hear) {
       if (v.status === 'finished' && L.prevStatus !== 'finished') play(v.winner === me() ? 'win' : 'lose', 600);
       else if (v.status === 'playing' && v.turnId === me() && v.phase === 'roll' && !(L.prevTurn === me() && L.prevPhase === 'roll')) play('turn', v.last?.type === 'move' ? 500 : 250);
@@ -480,15 +490,18 @@ export function createLudo({ api, toast, sdk, onExit }) {
     L.prevStatus = v.status; L.prevTurn = v.turnId; L.prevPhase = v.phase; L.hear = true;
     for (const k of COLORS) {
       const p = by[k];
-      if (!p || p.id !== (v.turnId || diceHolder) || v.status !== 'playing') continue;
-      const canRoll = mineTurn && v.phase === 'roll' && p.id === me();
+      if (!p || v.status !== 'playing') continue;
+      // Giliran sudah pindah: dadu pemain sebelumnya tetap tampil di kartunya selama jeda.
+      if (held && p.id === L.holdBy && p.id !== v.turnId) { cards[k].append(h('div', { class: 'ldicew' }, diceEl(L.holdDice, `glow${rolling ? ' rolling' : ''}`))); continue; }
+      if (p.id !== (v.turnId || diceHolder)) continue;
+      const canRoll = mineTurn && v.phase === 'roll' && p.id === me() && !held;
       if (canRoll) {
         cards[k].append(h('div', { class: 'ldicew tapme', onclick: () => act('roll') }, h('span', { class: 'ltap' }, t('tap')), diceEl(5, 'glow idle')));
-      } else if (diceVal && v.diceBy === p.id) {
+      } else if (diceVal && v.diceBy === p.id && !held) {
         cards[k].append(h('div', { class: 'ldicew' }, diceEl(diceVal, `glow${rolling ? ' rolling' : ''}`)));
       }
     }
-    const msg = (L.ev && Date.now() - L.evAt < 3500 ? L.ev : '') || status(v);
+    const msg = (L.ev && Date.now() - L.evAt < 3500 ? L.ev : '') || (held ? '' : status(v));
     const winner = v.status === 'finished' && v.players.find((p) => p.id === v.winner);
     const tot = v.last?.n ?? 0;
     put(
