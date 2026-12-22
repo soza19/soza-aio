@@ -1,5 +1,6 @@
 import { DiscordSDK } from '@discord/embedded-app-sdk';
 import { createHub, createLudo } from './ludoui.js';
+import { t } from './i18n.js';
 
 const $app = document.getElementById('app');
 const ICON = {
@@ -90,7 +91,7 @@ function toast(text) {
 async function api(path, { method = 'GET', body } = {}) {
   const res = await fetch(`/api${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${S.token}`, 'X-Guild-Id': S.guildId || '' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${S.token}`, 'X-Guild-Id': S.guildId || '', 'X-Instance-Id': S.instanceId || '' },
     body: body ? JSON.stringify(body) : undefined
   });
   const data = await res.json().catch(() => ({}));
@@ -804,7 +805,9 @@ async function boot() {
     return fatal('Login failed', String(e.message || e));
   }
   S.guildId = sdk.guildId;
-  if (!S.guildId) return fatal('Open this in a server', 'Start the activity from a server voice channel.');
+  S.instanceId = sdk.instanceId;
+  // Di DM/grup (tanpa server) hanya Games yang jalan; lobi-nya dikaitkan ke instance Activity.
+  if (!S.guildId && !S.instanceId) return fatal('Cannot start', 'Close and reopen the activity.');
 
   const hubInfo = async () => {
     const [st, lob] = await Promise.all([api('/state').catch(() => null), Promise.all([api('/ludo/lobby'), api('/g/snakes/lobby'), api('/g/uno/lobby'), api('/g/chess/lobby'), api('/g/poker/lobby')]).then((a) => ({ rooms: a.flatMap((x) => x.rooms) })).catch(() => null)]);
@@ -813,7 +816,7 @@ async function boot() {
       ludo: lob ? { r: lob.rooms.filter((x) => x.status === 'waiting').length, p: lob.rooms.filter((x) => x.status === 'playing').reduce((a, x) => a + x.players.length, 0) } : null
     };
   };
-  const hub = createHub({ info: hubInfo, onMusic: () => openMusic(), onLudo: () => { hub.hide(); ludo.open(); } });
+  const hub = createHub({ info: hubInfo, onMusic: () => { if (!S.guildId) return toast(t('musicServer')); openMusic(); }, onLudo: () => { hub.hide(); ludo.open(); } });
   const ludo = createLudo({ api, toast, sdk, onExit: () => hub.show() });
   let musicStarted = false;
   const openMusic = async () => {
@@ -825,8 +828,8 @@ async function boot() {
   };
   const toHub = el('button', { id: 'tohub', 'aria-label': 'Back', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>', onclick: () => { document.documentElement.dataset.app = 'hub'; hub.show(); } }, 'Back');
   document.body.append(toHub);
-  if (isPip()) openMusic(); else hub.show();
-  window.addEventListener('resize', () => { if (isPip() && !musicStarted) openMusic(); });
+  if (isPip() && S.guildId) openMusic(); else hub.show();
+  window.addEventListener('resize', () => { if (isPip() && S.guildId && !musicStarted) openMusic(); });
 }
 
 async function startMusic() {
