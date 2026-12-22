@@ -155,6 +155,8 @@ function avatar(p, size) {
 function openLangSheet() {
   document.querySelector('.lsheet-wrap')?.remove();
   const wrap = h('div', { class: `lsheet-wrap${document.documentElement.dataset.app === 'hub' ? ' glass' : ''}` });
+  // Menu bahasa mengikuti latar game yang sedang dibuka.
+  wrap.dataset.game = document.documentElement.dataset.app === 'ludo' ? (document.getElementById('ludo')?.dataset.game || '') : '';
   const close = () => { wrap.classList.add('out'); setTimeout(() => wrap.remove(), 160); off(); };
   const draw = () => {
     wrap.replaceChildren(
@@ -214,7 +216,8 @@ export function createLudo({ api, toast, sdk, onExit }) {
   const root = h('div', { id: 'ludo', hidden: true });
   document.body.append(root);
   const L = { game: 'ludo', on: false, gen: 0, screen: 'lobby', lobby: null, id: null, room: null, rev: -1, busy: false, built: false, disp: {}, tkEls: {}, stepT: 0, lastN: -1, evAt: 0, ev: '', timerKey: '' };
-  const put = (...k) => root.replaceChildren(...k.flat().filter(Boolean));
+  // Latar belakang mengikuti game yang sedang dibuka (lobi, ruang tunggu, dan papan).
+  const put = (...k) => { root.dataset.game = L.game || ''; root.replaceChildren(...k.flat().filter(Boolean)); };
   const me = () => L.room?.you?.id || L.lobby?.you || null;
   const P = (n, g = L.game) => (g === 'ludo' ? `/ludo/${n}` : `/g/${g}/${n}`);
 

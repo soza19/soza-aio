@@ -406,3 +406,50 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 }
 
 .pcard.face { background: #fff; border: 2px solid #cfcbe6; } .pcard.big.face { border-width: 3px; }
+
+/* ===== Latar tiap permainan ===== */
+/* Ular Tangga: hutan, hijau dengan bokeh daun */
+#ludo[data-game="snakes"] {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(255, 255, 255, 0.16) 0 46px, transparent 47px),
+    radial-gradient(circle at 86% 22%, rgba(255, 255, 255, 0.11) 0 70px, transparent 71px),
+    radial-gradient(circle at 70% 80%, rgba(255, 255, 255, 0.1) 0 54px, transparent 55px),
+    radial-gradient(circle at 18% 72%, rgba(255, 255, 255, 0.09) 0 38px, transparent 39px),
+    repeating-conic-gradient(from 0deg at 50% 30%, rgba(255, 255, 210, 0.07) 0 6deg, transparent 6deg 16deg),
+    radial-gradient(120% 90% at 50% 20%, #8be06b 0, #3fa24a 42%, #17602f 78%, #0c3d1e 100%);
+  background-attachment: local;
+}
+/* Uno: merah pekat dengan pita miring dan bulatan empat warna */
+#ludo[data-game="uno"] {
+  background:
+    radial-gradient(circle at 8% 10%, rgba(255, 215, 40, 0.38) 0 36px, transparent 37px),
+    radial-gradient(circle at 94% 16%, rgba(40, 150, 255, 0.34) 0 44px, transparent 45px),
+    radial-gradient(circle at 10% 92%, rgba(60, 200, 90, 0.32) 0 52px, transparent 53px),
+    radial-gradient(circle at 92% 88%, rgba(255, 215, 40, 0.3) 0 40px, transparent 41px),
+    repeating-linear-gradient(-32deg, rgba(255, 255, 255, 0.05) 0 26px, transparent 26px 56px),
+    radial-gradient(120% 90% at 50% 30%, #c5232b 0, #8a0f18 46%, #4c070d 80%, #260306 100%);
+  background-attachment: local;
+}
+/* Catur: kayu gelap dengan pola papan samar */
+#ludo[data-game="chess"] {
+  background:
+    repeating-conic-gradient(rgba(255, 255, 255, 0.045) 0 25%, transparent 0 50%) 0 0 / 72px 72px,
+    radial-gradient(110% 85% at 50% 30%, #6a4a33 0, #43291a 48%, #221209 100%);
+  background-attachment: local;
+}
+/* Poker: karpet kasino anggur dengan pola berlian emas */
+#ludo[data-game="poker"] {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 205, 90, 0.06) 0 2px, transparent 2px 28px),
+    repeating-linear-gradient(-45deg, rgba(255, 205, 90, 0.06) 0 2px, transparent 2px 28px),
+    radial-gradient(115% 85% at 50% 28%, #8a1c3f 0, #55102b 46%, #2a0715 82%, #16030b 100%);
+  background-attachment: local;
+}
+
+/* Menu bahasa mengikuti latar game */
+.lsheet-wrap[data-game="snakes"] .lsheet { background: repeating-conic-gradient(from 0deg at 50% 0%, rgba(255, 255, 210, 0.07) 0 6deg, transparent 6deg 16deg), linear-gradient(#58bb5c, #17602f); }
+.lsheet-wrap[data-game="uno"] .lsheet { background: repeating-linear-gradient(-32deg, rgba(255, 255, 255, 0.05) 0 26px, transparent 26px 56px), linear-gradient(#c5232b, #5a080f); }
+.lsheet-wrap[data-game="chess"] .lsheet { background: repeating-conic-gradient(rgba(255, 255, 255, 0.045) 0 25%, transparent 0 50%) 0 0 / 72px 72px, linear-gradient(#6a4a33, #2c180d); }
+.lsheet-wrap[data-game="poker"] .lsheet { background: repeating-linear-gradient(45deg, rgba(255, 205, 90, 0.06) 0 2px, transparent 2px 28px), repeating-linear-gradient(-45deg, rgba(255, 205, 90, 0.06) 0 2px, transparent 2px 28px), linear-gradient(#8a1c3f, #2a0715); }
+.lsheet-wrap[data-game="snakes"] .lsheet-bg { background: rgba(4, 40, 14, 0.55); } .lsheet-wrap[data-game="uno"] .lsheet-bg { background: rgba(40, 3, 6, 0.6); }
+.lsheet-wrap[data-game="chess"] .lsheet-bg { background: rgba(20, 10, 4, 0.6); } .lsheet-wrap[data-game="poker"] .lsheet-bg { background: rgba(20, 2, 10, 0.6); }
