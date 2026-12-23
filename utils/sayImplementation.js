@@ -24,6 +24,8 @@ const {
     SeparatorSpacingSize
 } = require('discord.js');
 
+const sayScheduler = require('./sayScheduler');
+
 const userCooldowns = new Map();
 const COOLDOWN_TIME = 5000; 
 
@@ -53,6 +55,10 @@ module.exports = {
         .addStringOption(option =>
             option.setName('edit')
                 .setDescription('Optional: ID or link of a message sent by the bot to edit instead of posting a new one')
+                .setRequired(false))
+        .addStringOption(option =>
+            option.setName('time')
+                .setDescription('Optional: send later (WIB). Examples: 00:00, 24-12-2026 00:00, +30m, +2h')
                 .setRequired(false)),
 
     async execute(interaction) {
@@ -86,9 +92,20 @@ module.exports = {
         }
 
      
+        const editTarget = interaction.options.getString('edit');
+        const whenText = interaction.options.getString('time');
+        if (editTarget && whenText) {
+            return await interaction.reply({ content: '❌ Use either `edit` or `time`, not both.', ephemeral: true });
+        }
+        if (whenText) {
+            const when = sayScheduler.parseWhen(whenText, now);
+            if (when.error) return await interaction.reply({ content: `❌ ${when.error}`, ephemeral: true });
+            userCooldowns.set(userId, now + COOLDOWN_TIME);
+            return await this.scheduleMessage(interaction, message, when.at);
+        }
+
         userCooldowns.set(userId, now + COOLDOWN_TIME);
 
-        const editTarget = interaction.options.getString('edit');
         if (editTarget) return await this.editMessage(interaction, editTarget, message);
 
         await interaction.deferReply({ ephemeral: true });
@@ -118,6 +135,29 @@ module.exports = {
 
     
         await interaction.channel.send({ content: message });
+    },
+
+    /** Simpan pesan untuk dikirim nanti ke channel ini (tetap terkirim walau bot restart). */
+    async scheduleMessage(interaction, content, at) {
+        if (!interaction.guildId || !interaction.channelId) {
+            return await interaction.reply({ content: '❌ Scheduled messages can only be used in a server channel.', ephemeral: true });
+        }
+        const me = interaction.guild?.members?.me;
+        const perms = me && interaction.channel?.permissionsFor?.(me);
+        if (perms && !perms.has(['ViewChannel', 'SendMessages'])) {
+            return await interaction.reply({ content: '❌ I cannot send messages in this channel.', ephemeral: true });
+        }
+        try {
+            await sayScheduler.schedule({ guildId: interaction.guildId, channelId: interaction.channelId, userId: interaction.user.id, content, at });
+        } catch (error) {
+            console.error('[SAY] Could not save scheduled message:', error.message);
+            return await interaction.reply({ content: '❌ Could not save the schedule. Please try again.', ephemeral: true });
+        }
+        const ts = Math.floor(at / 1000);
+        return await interaction.reply({
+            content: `⏰ Scheduled for <t:${ts}:F> (<t:${ts}:R>) in <#${interaction.channelId}>.\n> ${content.length > 150 ? content.slice(0, 150) + '...' : content}`,
+            ephemeral: true
+        });
     },
 
     /** Ubah pesan bot yang dikirim lewat /say (atau pesan teks biasa milik bot). `target` = ID pesan atau link pesan. */
