@@ -13,6 +13,8 @@ const WeaponInterface = require('../battle/WeaponInterface');
 const teamUtil = require('../battle/teamUtil');
 const crateDb = require('../battle/crateDb');
 const BattleEvent = require('../battle/battleEvent');
+const battleLog = require('../battle/battleLog');
+const BattleLog = require('../../models/funeconomy/battleLog');
 
 const CONFIG = {
     BOSS_ANIMALS: 3,
@@ -251,9 +253,12 @@ async function fight({ bossId, userId, playerTeam, playerName }) {
     if (!doc || doc.status !== 'active' || doc.endsAt.getTime() <= Date.now()) return { error: 'inactive' };
 
     const boss = buildAnimals(doc);
+    // Nama unik (mis. "Epic Dog") supaya catatan battle tidak tertukar dengan hewan pemain yang namanya sama.
+    boss.forEach((a) => { a.nickname = `${String(a.animal.rank).charAt(0).toUpperCase()}${String(a.animal.rank).slice(1)} ${a.animal.name}`; });
     const before = boss.map((a) => a.stats.hp[0]);
     const event = new BattleEvent({ friendly: true, playerName, enemyName: 'Guild Boss' });
     event.init(playerTeam, { userId: null, index: 0, name: 'Guild Boss', streak: 0, team: boss });
+    const initial = battleLog.begin(event);
     event.simulateBattle();
 
     const deltas = boss.map((a, i) => Math.round(before[i] - Math.max(0, a.stats.hp[0]))); // negatif = boss menyembuhkan diri
@@ -261,8 +266,23 @@ async function fight({ bossId, userId, playerTeam, playerName }) {
 
     const inc = { [`damage.${userId}`]: damage };
     deltas.forEach((d, i) => { if (d) inc[`animals.${i}.hp`] = -d; });
-    const applied = await GuildBoss.updateOne({ _id: doc._id, status: 'active' }, { $inc: inc, $addToSet: { fighters: userId } });
-    if (!applied.matchedCount) return { error: 'inactive' };
+    // Catatan battle untuk web (gagal menyimpan tidak boleh menggagalkan fight)
+    let logId = null;
+    try {
+        logId = battleLog.newId();
+        const data = battleLog.build(event, initial, { title: 'Guild Boss', playerTeam: `${playerName}'s Team`, enemyTeam: 'Boss Team', damage });
+        await BattleLog.create({ uuid: logId, kind: 'boss', userId, guildId: doc.guildId, bossId: String(doc._id), data });
+    } catch (error) {
+        console.error('[BOSS] Could not save battle log:', error.message);
+        logId = null;
+    }
+    const update = { $inc: inc, $addToSet: { fighters: userId } };
+    if (logId) update.$push = { logs: { $each: [{ userId, uuid: logId }], $slice: -3000 } };
+    const applied = await GuildBoss.updateOne({ _id: doc._id, status: 'active' }, update);
+    if (!applied.matchedCount) {
+        if (logId) await BattleLog.deleteOne({ uuid: logId }).catch(() => {});
+        return { error: 'inactive' };
+    }
     // Jaga HP tetap di 0..hpMax
     await GuildBoss.updateOne({ _id: doc._id }, { $max: Object.fromEntries(doc.animals.map((_, i) => [`animals.${i}.hp`, 0])) });
     if (deltas.some((d) => d < 0)) {

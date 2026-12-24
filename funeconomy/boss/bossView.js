@@ -3,6 +3,7 @@
  * "A Guild Boss Appeared!" + gambar 3 kartu + Top 10 Damage + Rewards + tombol Fight!
  */
 const GuildBoss = require('../../models/funeconomy/guildBoss');
+const { siteUrl } = require('../../utils/siteUrl');
 const emojis = require('../customEmoji');
 const cfg = require('../config');
 const teamUtil = require('../battle/teamUtil');
@@ -35,6 +36,25 @@ function ticketIcons(left) {
     return Array.from({ length: bossService.CONFIG.TICKETS_PER_DAY }, (_, i) => (i < left ? t : emojis.bossTicketUsed())).join(' ');
 }
 
+/* Satu emoji catatan per fight (1 catatan = 1x fight), tiap emoji adalah link ke halaman battle log di website.
+   Maksimal 3 per pemain, dan dikurangi kalau teks pesan hampir melewati batas 4000 karakter Components V2. */
+const NOTES_PER_USER = 3;
+const NOTES_BUDGET = 1500;
+function noteLinks(doc, userIds) {
+    const base = siteUrl();
+    const out = new Map();
+    if (!base || !doc.logs?.length) return out;
+    const emoji = emojis.bossLog();
+    const link = (uuid) => ` [${emoji}](${base}/battle-log?uuid=${uuid})`;
+    const per = new Map(userIds.map((id) => [id, []]));
+    for (const l of doc.logs) per.get(l.userId)?.push(l.uuid);
+    let limit = NOTES_PER_USER;
+    const total = () => [...per.values()].reduce((sum, list) => sum + list.slice(-limit).reduce((s, u) => s + link(u).length, 0), 0);
+    while (limit > 0 && total() > NOTES_BUDGET) limit--;
+    for (const [id, list] of per) if (list.length && limit > 0) out.set(id, list.slice(-limit).map(link).join(''));
+    return out;
+}
+
 /* Isi pesan boss: { components, files, flags }. */
 async function render(doc, { inactive = false, gone = false } = {}) {
     const active = doc.status === 'active' && doc.endsAt.getTime() > Date.now();
@@ -59,9 +79,10 @@ async function render(doc, { inactive = false, gone = false } = {}) {
     const top = bossService.topDamage(doc, 10);
     const width = Math.max(6, ...top.map((e) => fmt(e.damage).length));
     const head = ['Rank', 'Damage', 'Username'].map((h) => `__**\`${h}\`**__`).join(' ');
+    const notes = noteLinks(doc, top.map((e) => e.userId));
     // Belum ada yang bertarung: tanpa baris Rank/Damage/Username, hanya tulisan kecil.
     const board = top.length
-        ? `${head}\n${top.map((e, i) => `**\`${String(i + 1).padEnd(4)}\`** \`${fmt(e.damage).padStart(width)}\` <@${e.userId}>`).join('\n')}`
+        ? `${head}\n${top.map((e, i) => `**\`${String(i + 1).padEnd(4)}\`** \`${fmt(e.damage).padStart(width)}\` <@${e.userId}>${notes.get(e.userId) || ''}`).join('\n')}`
         : '-# No damage dealt yet...';
     const r = doc.rewards;
     // Reward berupa gambar (4 kotak ala OwO); kalau gagal digambar, pakai teks.
@@ -380,4 +401,4 @@ async function handleButton(interaction) {
     }
 }
 
-module.exports = { BUTTON_PREFIX, render, announce, present, refreshMessage, scheduleInactive, handleButton, ticketIcons };
+module.exports = { BUTTON_PREFIX, noteLinks, render, announce, present, refreshMessage, scheduleInactive, handleButton, ticketIcons };
