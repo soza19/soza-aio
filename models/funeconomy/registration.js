@@ -86,8 +86,22 @@ async function register(userId, guildId = null) {
     return { created: true, cash: doc.cash, bonus, accountNumber };
 }
 
+let totalCache = { at: 0, value: 0 };
+/* Jumlah akun terdaftar (untuk tulisan "N Users agreed"), disimpan 1 menit. */
+async function totalRegistered() {
+    if (Date.now() - totalCache.at < 60000) return totalCache.value;
+    let value = 0;
+    try {
+        value = (await Meta.findOne({ key: COUNTER_KEY }).lean())?.value
+            || await FunEconomy.countDocuments({ registeredAt: { $ne: null } });
+    } catch { value = totalCache.value; }
+    totalCache = { at: Date.now(), value };
+    return value;
+}
+
 module.exports = {
     isRegistered,
+    totalRegistered,
     register,
     ensureMigrated,
     _internals: { registeredCache, resetMigration: () => { migration = null; } }

@@ -22,6 +22,7 @@ const guildBossSchema = new mongoose.Schema({
     animals: { type: [animalSchema], default: [] },
     damage: { type: Map, of: Number, default: {} },
     fighters: { type: [String], default: [] },
+    logs: { type: [new mongoose.Schema({ userId: String, uuid: String }, { _id: false })], default: [] }, // satu catatan battle per fight (link ke web)
     rewards: {
         shards: { type: Number, default: 0 },
         crates: { type: Number, default: 1 },
