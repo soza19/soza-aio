@@ -5,6 +5,7 @@ const {
 const cfg = require('./config');
 const Registration = require('../models/funeconomy/registration');
 const { fmt } = require('./utils');
+const { siteUrl, SUPPORT_SERVER_URL } = require('../utils/siteUrl');
 
 const BUTTON_PREFIX = 'fer';
 const COLORS = { prompt: 0x5865f2, done: 0x2ecc71 };
@@ -26,44 +27,76 @@ function buildGetStarted() {
     ].join('\n');
 }
 
-function buildWelcome({ user, botName, state, result }) {
-    const done = state === 'done';
-    const avatar = user.displayAvatarURL?.({ extension: 'png', size: 256 }) || DEFAULT_AVATAR;
+function rulesText(botName) {
+    const site = siteUrl();
+    const legal = site ? `[Privacy Policy](${site}/privacy-policy) - [Terms of Service](${site}/terms-of-service)` : '';
+    return {
+        head: 'Failure to follow these rules will result in a ban and/or account reset!',
+        body: [
+            '• Any actions performed to gain an unfair advantage over other users are explicitly against the rules. This includes but not limited to:',
+            ' ├> Using macros/scripts for any commands',
+            ' └> Using multiple accounts for any reason',
+            '',
+            '• Do **not** use any exploits and report any found in the bot',
+            '',
+            `• You can **not** sell/trade ${cfg.CASH_NAME} or any bot goods for anything outside of the bot`,
+            '',
+            `• If you have any questions come ask us in our [server](${SUPPORT_SERVER_URL})!`,
+            ...(legal ? ['', legal] : [])
+        ].join('\n')
+    };
+}
 
+const acceptLine = (done) => (done ? "Soza what's this? You agreed to these rules! <3" : 'Press the button below to agree to these rules! <3');
+
+function buildButton(user, botName, done) {
+    return new ButtonBuilder()
+        .setCustomId(`${BUTTON_PREFIX}:register:${user.id}`)
+        .setLabel(`I accept the ${botName} Rules`)
+        .setEmoji('👍')
+        .setStyle(ButtonStyle.Primary)
+        .setDisabled(done);
+}
+
+const botIcon = (client) => client?.user?.displayAvatarURL?.({ extension: 'png', size: 64 }) || DEFAULT_AVATAR;
+
+/* Pesan biasa (teks + embed + tombol), seperti OwO. */
+async function buildRulesMessage({ user, botName, client, state, result }) {
+    const done = state === 'done';
+    const r = rulesText(botName);
+    const agreed = await Registration.totalRegistered();
+    const embed = {
+        color: COLORS.done,
+        author: { name: `${botName} Rules`, icon_url: botIcon(client) },
+        description: `## ${r.head}\n${r.body}\n\n${acceptLine(done).replace('Soza', botName)}\n**${fmt(agreed)} Users agreed**`
+    };
+    if (!done) embed.footer = { text: `Accept to receive ${fmt(cfg.REGISTRATION.BONUS)} ${cfg.CASH_NAME}` };
+    else if (result?.accountNumber) embed.footer = { text: `Account #${fmt(result.accountNumber)}` };
+    return {
+        content: done ? `✅ <@${user.id}> accepted the rules!` : '## ⚠️ You must accept these rules to use the bot!',
+        embeds: [embed],
+        components: [new ActionRowBuilder().addComponents(buildButton(user, botName, done))],
+        allowedMentions: { parse: [] }
+    };
+}
+
+/* Versi Components V2 untuk slash command (registerGate); satu kotak berisi aturan dan tombol. */
+function buildWelcome({ user, botName, state, result, client }) {
+    const done = state === 'done';
+    const r = rulesText(botName);
     const container = new ContainerBuilder()
         .setAccentColor(done ? COLORS.done : COLORS.prompt)
+        .addTextDisplayComponents(text(done ? `## ✅ <@${user.id}> accepted the rules!` : '## ⚠️ You must accept these rules to use the bot!'))
+        .addSeparatorComponents(divider())
         .addSectionComponents(
             new SectionBuilder()
-                .addTextDisplayComponents(
-                    text(`<@${user.id}>`),
-                    text(done ? `# ✅ Welcome to ${botName}!` : `# 👋 Welcome to ${botName}!`)
-                )
-                .setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar))
+                .addTextDisplayComponents(text(`**${botName} Rules**\n## ${r.head}`))
+                .setThumbnailAccessory(new ThumbnailBuilder().setURL(botIcon(client || user.client)))
         )
-        .addTextDisplayComponents(text(done
-            ? '🎉 Your account is now active and ready to use!'
-            : 'Activate your account to use the economy commands. It only takes one click!'))
-        .addSeparatorComponents(divider())
-        .addTextDisplayComponents(text(
-            `### 🎁 ${done ? 'You Received' : 'You Will Receive'}\n` +
-            `${cfg.CASH_EMOJI} **${fmt(cfg.REGISTRATION.BONUS)}** ${cfg.CASH_NAME}`
-        ))
-        .addSeparatorComponents(divider())
-        .addTextDisplayComponents(text(buildGetStarted()));
-
-    if (done) {
-        const number = result?.accountNumber ? `Account #${fmt(result.accountNumber)} · ` : '';
-        container.addTextDisplayComponents(text(`-# ${number}Enjoy ${botName}!`));
-    }
-
-    const button = new ButtonBuilder()
-        .setCustomId(`${BUTTON_PREFIX}:register:${user.id}`)
-        .setLabel(done ? 'Registered' : 'Register')
-        .setEmoji('✅')
-        .setStyle(ButtonStyle.Success)
-        .setDisabled(done);
-    container.addActionRowComponents(new ActionRowBuilder().addComponents(button));
-
+        .addTextDisplayComponents(text(`${r.body}\n\n${acceptLine(done).replace('Soza', botName)}`));
+    if (done && result?.accountNumber) container.addTextDisplayComponents(text(`-# Account #${fmt(result.accountNumber)}`));
+    else if (!done) container.addTextDisplayComponents(text(`-# Accept to receive ${fmt(cfg.REGISTRATION.BONUS)} ${cfg.CASH_NAME}`));
+    container.addActionRowComponents(new ActionRowBuilder().addComponents(buildButton(user, botName, done)));
     return container;
 }
 
@@ -84,11 +117,7 @@ async function ensureRegistered(message, client) {
     lastPrompt.set(userId, now);
 
     try {
-        await message.channel.send({
-            components: [buildWelcome({ user: message.author, botName: client.user.username, state: 'prompt' })],
-            flags: MessageFlags.IsComponentsV2,
-            allowedMentions: { parse: [] }
-        });
+        await message.channel.send(await buildRulesMessage({ user: message.author, botName: client.user.username, client, state: 'prompt' }));
     } catch (error) {
         lastPrompt.delete(userId);
         throw error;
@@ -101,6 +130,7 @@ async function registerGate(interaction) {
     return buildWelcome({
         user: interaction.user,
         botName: interaction.client.user.username,
+        client: interaction.client,
         state: 'prompt'
     });
 }
@@ -131,15 +161,17 @@ async function handleButton(interaction) {
             });
         }
 
-        return interaction.editReply({
-            components: [buildWelcome({
-                user: interaction.user,
-                botName: interaction.client.user.username,
-                state: 'done',
-                result
-            })],
-            flags: MessageFlags.IsComponentsV2
-        });
+        const info = { user: interaction.user, botName: interaction.client.user.username, client: interaction.client, state: 'done', result };
+        const isV2 = interaction.message?.flags?.has?.(MessageFlags.IsComponentsV2);
+        const edited = await (isV2
+            ? interaction.editReply({ components: [buildWelcome(info)], flags: MessageFlags.IsComponentsV2 })
+            : interaction.editReply(await buildRulesMessage(info)));
+        // Info bonus dan petunjuk awal hanya terlihat oleh pemain itu sendiri
+        interaction.followUp({
+            content: `🎉 Your account is now active! You received ${cfg.CASH_EMOJI} **${fmt(result.bonus ?? cfg.REGISTRATION.BONUS)}** ${cfg.CASH_NAME}.\n\n${buildGetStarted()}`,
+            flags: MessageFlags.Ephemeral
+        }).catch(() => {});
+        return edited;
     } catch (error) {
         console.error('[FUNECONOMY] Register button error:', error);
         interaction.followUp({
@@ -151,4 +183,4 @@ async function handleButton(interaction) {
     }
 }
 
-module.exports = { BUTTON_PREFIX, buildWelcome, ensureRegistered, registerGate, handleButton };
+module.exports = { BUTTON_PREFIX, buildWelcome, buildRulesMessage, ensureRegistered, registerGate, handleButton };
