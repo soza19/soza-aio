@@ -44,7 +44,8 @@ function noteLinks(doc, userIds) {
     const base = siteUrl();
     const out = new Map();
     if (!base || !doc.logs?.length) return out;
-    const emoji = emojis.bossLog();
+    // Teks link memakai emoji Unicode: emoji kustom di dalam teks link bisa membuat Discord menampilkan [..](..) mentah.
+    const emoji = '📜';
     const link = (uuid) => ` [${emoji}](${base}/battle-log?uuid=${uuid})`;
     const per = new Map(userIds.map((id) => [id, []]));
     for (const l of doc.logs) per.get(l.userId)?.push(l.uuid);
