@@ -24,7 +24,7 @@ const timers = new Map(); // messageId -> { timeout, changes }
 const SETTINGS = [
     { key: 'display', id: 'battleDisplay', name: 'Battle Display', values: ['image', 'compact', 'text'], def: 'image', desc: 'Choose how battle messages are displayed.' },
     { key: 'speed', id: 'battleSpeed', name: 'Battle Speed', values: ['instant', 'short', 'lengthy'], def: 'short', desc: 'Choose how many battle progress messages are shown.' },
-    { key: 'logs', id: 'battleLogs', name: 'Battle Logs', values: ['false', 'true', 'link'], def: 'false', desc: 'Choose how battle logs are shown. `true` always plays battles instantly.' }
+    { key: 'logs', id: 'battleLogs', name: 'Battle Logs', values: ['false', 'true', 'link'], def: 'false', desc: 'Choose how battle logs are shown. `true` and `link` add a Log Link to the website log; `true` always plays battles instantly.' }
 ];
 const byKey = (key) => SETTINGS.find((s) => s.key === key);
 

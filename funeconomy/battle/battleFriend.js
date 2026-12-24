@@ -12,6 +12,7 @@ const challengeDb = require('./challengeDb.js');
 const settingsDb = require('./settingsDb.js');
 const BattleEvent = require('./battleEvent.js');
 const { displayBattle, EMBED_COLOR } = require('./battleDisplay.js');
+const battleLog = require('./battleLog.js');
 const { userName } = require('./commandUtil.js');
 
 const BUTTON_PREFIX = 'fbattle';
@@ -105,6 +106,7 @@ async function runFriendBattle({ guild, channel, acceptor, sender, flags }) {
 	const acceptorName = userName(guild, acceptor);
 	const event = new BattleEvent({ friendly: true, playerName: senderName, enemyName: acceptorName });
 	event.init(player, enemy);
+	const initial = battleLog.begin(event);
 	event.simulateBattle();
 
 	let winner = null;
@@ -118,6 +120,7 @@ async function runFriendBattle({ guild, channel, acceptor, sender, flags }) {
 		speed: f.log ? 'instant' : 'short',
 		showLogs: !!f.log
 	};
+	if (setting.showLogs) event.logUrl = await battleLog.saveLink(event, initial, { userId: sender.id, guildId: guild?.id, playerTeam: `${senderName}'s Team`, enemyTeam: `${acceptorName}'s Team`, title: 'Friendly battle' });
 	const shown = await displayBattle(
 		event, setting,
 		(embed, files) => channel.send({ embeds: [embed], files, allowedMentions: { parse: [] } }),

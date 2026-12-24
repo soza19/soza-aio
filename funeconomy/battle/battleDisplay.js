@@ -114,7 +114,8 @@ function renderTurn(event, turn, { display = 'image', showLogs = false, title, i
 			teamField(playerName, event.player.team, display),
 			teamField(enemyName, event.enemy.team, display)
 		];
-		if (showLogs && turn > 0 && event.logs[turn - 1].battleLogs) {
+		if (showLogs && event.logUrl) embed.description = `[Log Link](${event.logUrl})`;
+		else if (showLogs && turn > 0 && event.logs[turn - 1].battleLogs) {
 			embed.description = parseLogs(event.logs[turn - 1].battleLogs);
 		}
 	} else {
@@ -124,7 +125,8 @@ function renderTurn(event, turn, { display = 'image', showLogs = false, title, i
 		let teams = `${block(playerName, event.player.team, animalDisplayText)}\n\n${block(enemyName, event.enemy.team, animalDisplayText)}`;
 		if (teams.length > 3900) teams = `${block(playerName, event.player.team, animalCompactText)}\n\n${block(enemyName, event.enemy.team, animalCompactText)}`.slice(0, 3900);
 		let logs = '';
-		if (showLogs && turn > 0 && event.logs[turn - 1].battleLogs) {
+		if (showLogs && event.logUrl) logs = `[Log Link](${event.logUrl})\n\n`;
+		else if (showLogs && turn > 0 && event.logs[turn - 1].battleLogs) {
 			const room = 4090 - teams.length - 1;
 			if (room >= 200) logs = `${parseLogs(event.logs[turn - 1].battleLogs, room - 20)}\n`;
 		}
