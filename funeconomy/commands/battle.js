@@ -7,6 +7,7 @@ const settingsDb = require('../battle/settingsDb');
 const BattleEvent = require('../battle/battleEvent');
 const friend = require('../battle/battleFriend');
 const { displayBattle } = require('../battle/battleDisplay');
+const battleLog = require('../battle/battleLog');
 const { displayName, send, onCooldown } = require('../utils');
 const { fail, userName, resolveUser, isUserToken } = require('../battle/commandUtil');
 const { trackFor } = require('../quests/questTrack');
@@ -65,7 +66,9 @@ module.exports = {
             if (!enemy) enemy = teamUtil.generateEnemyTeam(player);
             const event = new BattleEvent({ playerName: name, enemyName });
             event.init(player, enemy);
+            const initial = battleLog.begin(event);
             event.simulateBattle();
+            if (setting.showLogs) event.logUrl = await battleLog.saveLink(event, initial, { userId, guildId: message.guild?.id, playerTeam: `${name}'s Team`, enemyTeam: enemy.name || 'Enemy Team', title: 'Battle' });
             cooldown.start('battle', userId);
             // Hadiah (XP/streak/crate) ditulis ke database sambil pesan battle dikirim.
             // pXP dihitung sinkron di awal distributeRewards, jadi tampilan sudah lengkap.
