@@ -8,10 +8,12 @@ const { fmt } = require('./utils');
 const { siteUrl, SUPPORT_SERVER_URL } = require('../utils/siteUrl');
 
 const BUTTON_PREFIX = 'fer';
-const COLORS = { prompt: 0x5865f2, done: 0x2ecc71 };
+const COLORS = { prompt: 0x7ab8f5, done: 0x00ff00 };
 const DEFAULT_AVATAR = 'https://cdn.discordapp.com/embed/avatars/0.png';
 
 const text = (content) => new TextDisplayBuilder().setContent(content);
+const RULES_HEADER = '### ⚠️ You must accept these rules to use the bot!';
+const RULES_NAME = 'Soza Bot Rules';
 const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
 
 function buildGetStarted() {
@@ -29,19 +31,19 @@ function buildGetStarted() {
 
 function rulesText(botName) {
     const site = siteUrl();
-    const legal = site ? `[Privacy Policy](${site}/privacy-policy) - [Terms of Service](${site}/terms-of-service)` : '';
+    const legal = site ? `[Privacy Policy](${site}/privacy-policy)\u2002-\u2002[Terms of Service](${site}/terms-of-service)` : '';
     return {
         head: 'Failure to follow these rules will result in a ban and/or account reset!',
         body: [
-            '• Any actions performed to gain an unfair advantage over other users are explicitly against the rules. This includes but not limited to:',
+            '•  Any actions performed to gain an unfair advantage over other users are explicitly against the rules. This includes but not limited to:',
             ' ├> Using macros/scripts for any commands',
             ' └> Using multiple accounts for any reason',
             '',
-            '• Do **not** use any exploits and report any found in the bot',
+            '•  Do **not** use any exploits and report any found in the bot',
             '',
-            `• You can **not** sell/trade ${cfg.CASH_NAME} or any bot goods for anything outside of the bot`,
+            `•  You can **not** sell/trade ${cfg.CASH_NAME} or any bot goods for anything outside of the bot`,
             '',
-            `• If you have any questions come ask us in our [server](${SUPPORT_SERVER_URL})!`,
+            `•  If you have any questions come ask us in our [server](${SUPPORT_SERVER_URL})!`,
             ...(legal ? ['', legal] : [])
         ].join('\n')
     };
@@ -52,7 +54,7 @@ const acceptLine = (done) => (done ? "Soza what's this? You agreed to these rule
 function buildButton(user, botName, done) {
     return new ButtonBuilder()
         .setCustomId(`${BUTTON_PREFIX}:register:${user.id}`)
-        .setLabel(`I accept the ${botName} Rules`)
+        .setLabel(`I accept the ${RULES_NAME}`)
         .setEmoji('👍')
         .setStyle(ButtonStyle.Primary)
         .setDisabled(done);
@@ -61,19 +63,19 @@ function buildButton(user, botName, done) {
 const botIcon = (client) => client?.user?.displayAvatarURL?.({ extension: 'png', size: 64 }) || DEFAULT_AVATAR;
 
 /* Pesan biasa (teks + embed + tombol), seperti OwO. */
-async function buildRulesMessage({ user, botName, client, state, result }) {
+async function buildRulesMessage({ user, botName, client, state }) {
     const done = state === 'done';
     const r = rulesText(botName);
     const agreed = await Registration.totalRegistered();
     const embed = {
-        color: COLORS.done,
-        author: { name: `${botName} Rules`, icon_url: botIcon(client) },
-        description: `## ${r.head}\n${r.body}\n\n${acceptLine(done).replace('Soza', botName)}\n**${fmt(agreed)} Users agreed**`
+        color: done ? COLORS.done : COLORS.prompt,
+        author: { name: RULES_NAME, icon_url: botIcon(client) },
+        title: r.head,
+        description: `${r.body}\n\n${acceptLine(done).replace('Soza', botName)}`,
+        footer: { text: `${fmt(agreed)} Users agreed` }
     };
-    if (!done) embed.footer = { text: `Accept to receive ${fmt(cfg.REGISTRATION.BONUS)} ${cfg.CASH_NAME}` };
-    else if (result?.accountNumber) embed.footer = { text: `Account #${fmt(result.accountNumber)}` };
     return {
-        content: done ? `✅ <@${user.id}> accepted the rules!` : '## ⚠️ You must accept these rules to use the bot!',
+        content: RULES_HEADER,
         embeds: [embed],
         components: [new ActionRowBuilder().addComponents(buildButton(user, botName, done))],
         allowedMentions: { parse: [] }
@@ -81,21 +83,20 @@ async function buildRulesMessage({ user, botName, client, state, result }) {
 }
 
 /* Versi Components V2 untuk slash command (registerGate); satu kotak berisi aturan dan tombol. */
-function buildWelcome({ user, botName, state, result, client }) {
+function buildWelcome({ user, botName, state, client, agreed }) {
     const done = state === 'done';
     const r = rulesText(botName);
     const container = new ContainerBuilder()
         .setAccentColor(done ? COLORS.done : COLORS.prompt)
-        .addTextDisplayComponents(text(done ? `## ✅ <@${user.id}> accepted the rules!` : '## ⚠️ You must accept these rules to use the bot!'))
+        .addTextDisplayComponents(text(RULES_HEADER))
         .addSeparatorComponents(divider())
         .addSectionComponents(
             new SectionBuilder()
-                .addTextDisplayComponents(text(`**${botName} Rules**\n## ${r.head}`))
+                .addTextDisplayComponents(text(`**${RULES_NAME}**\n## ${r.head}`))
                 .setThumbnailAccessory(new ThumbnailBuilder().setURL(botIcon(client || user.client)))
         )
         .addTextDisplayComponents(text(`${r.body}\n\n${acceptLine(done).replace('Soza', botName)}`));
-    if (done && result?.accountNumber) container.addTextDisplayComponents(text(`-# Account #${fmt(result.accountNumber)}`));
-    else if (!done) container.addTextDisplayComponents(text(`-# Accept to receive ${fmt(cfg.REGISTRATION.BONUS)} ${cfg.CASH_NAME}`));
+    if (agreed !== undefined) container.addTextDisplayComponents(text(`-# **${fmt(agreed)} Users agreed**`));
     container.addActionRowComponents(new ActionRowBuilder().addComponents(buildButton(user, botName, done)));
     return container;
 }
@@ -131,7 +132,8 @@ async function registerGate(interaction) {
         user: interaction.user,
         botName: interaction.client.user.username,
         client: interaction.client,
-        state: 'prompt'
+        state: 'prompt',
+        agreed: await Registration.totalRegistered()
     });
 }
 
@@ -161,10 +163,10 @@ async function handleButton(interaction) {
             });
         }
 
-        const info = { user: interaction.user, botName: interaction.client.user.username, client: interaction.client, state: 'done', result };
+        const info = { user: interaction.user, botName: interaction.client.user.username, client: interaction.client, state: 'done' };
         const isV2 = interaction.message?.flags?.has?.(MessageFlags.IsComponentsV2);
         const edited = await (isV2
-            ? interaction.editReply({ components: [buildWelcome(info)], flags: MessageFlags.IsComponentsV2 })
+            ? interaction.editReply({ components: [buildWelcome({ ...info, agreed: await Registration.totalRegistered() })], flags: MessageFlags.IsComponentsV2 })
             : interaction.editReply(await buildRulesMessage(info)));
         // Info bonus dan petunjuk awal hanya terlihat oleh pemain itu sendiri
         interaction.followUp({
