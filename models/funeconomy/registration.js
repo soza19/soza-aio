@@ -78,6 +78,7 @@ async function register(userId, guildId = null) {
     try {
         const counter = await upsertMeta(COUNTER_KEY, { $inc: { value: 1 } }, { new: true });
         accountNumber = counter.value;
+        totalCache.at = 0; // supaya "Users agreed" langsung bertambah
         await FunEconomy.updateOne({ userId }, { $set: { accountNumber } });
     } catch (error) {
         console.error('[FUNECONOMY] Could not assign account number:', error.message);
