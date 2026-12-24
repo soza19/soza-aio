@@ -46,7 +46,8 @@ function noteLinks(doc, userIds) {
     if (!base || !doc.logs?.length) return out;
     // Teks link memakai emoji Unicode: emoji kustom di dalam teks link bisa membuat Discord menampilkan [..](..) mentah.
     const emoji = '📜';
-    const link = (uuid) => ` [${emoji}](${base}/battle-log?uuid=${uuid})`;
+    // Seperti OwO: emoji di dalam backtick (kotak gelap) dan kotak itu yang menjadi link.
+    const link = (uuid) => ` [\`${emoji}\`](${base}/battle-log?uuid=${uuid})`;
     const per = new Map(userIds.map((id) => [id, []]));
     for (const l of doc.logs) per.get(l.userId)?.push(l.uuid);
     let limit = NOTES_PER_USER;
