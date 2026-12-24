@@ -16,19 +16,6 @@ const RULES_HEADER = '### ⚠️ You must accept these rules to use the bot!';
 const RULES_NAME = 'Soza Bot Rules';
 const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
 
-function buildGetStarted() {
-    const p = cfg.PREFIX;
-    return [
-        '### 🚀 Get Started',
-        `\`${p}daily\` · claim your daily ${cfg.CASH_NAME}`,
-        `\`${p}cash\` · check your balance`,
-        `\`${p}s <bet>\` · \`${p}cf <bet>\` · \`${p}bj <bet>\` · \`${p}hl <bet>\` · \`${p}rl <bet> <red/black>\` · \`${p}mines <bet> [1-8, default 3]\``,
-        'Slots, coinflip, blackjack, HighLow, roulette, and Mines',
-        `\`${p}h\` · hunt animals · \`${p}b\` · battle with your team`,
-        `\`${p}rank\` · see the rankings`
-    ].join('\n');
-}
-
 function rulesText(botName) {
     const site = siteUrl();
     const legal = site ? `[Privacy Policy](${site}/privacy-policy)\u2002-\u2002[Terms of Service](${site}/terms-of-service)` : '';
@@ -168,11 +155,6 @@ async function handleButton(interaction) {
         const edited = await (isV2
             ? interaction.editReply({ components: [buildWelcome({ ...info, agreed: await Registration.totalRegistered() })], flags: MessageFlags.IsComponentsV2 })
             : interaction.editReply(await buildRulesMessage(info)));
-        // Info bonus dan petunjuk awal hanya terlihat oleh pemain itu sendiri
-        interaction.followUp({
-            content: `🎉 Your account is now active! You received ${cfg.CASH_EMOJI} **${fmt(result.bonus ?? cfg.REGISTRATION.BONUS)}** ${cfg.CASH_NAME}.\n\n${buildGetStarted()}`,
-            flags: MessageFlags.Ephemeral
-        }).catch(() => {});
         return edited;
     } catch (error) {
         console.error('[FUNECONOMY] Register button error:', error);
