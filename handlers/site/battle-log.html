@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Battle Log - Soza Bot</title>
+<meta name="description" content="Turn by turn battle log from Soza Bot.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="/site/site.css">
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="logo" href="/"><i></i>soza</a>
+  <nav><a href="/#features">Features</a><a href="/#commands">Commands</a><a href="/#activity">Activity</a><a href="/#faq">FAQ</a><a href="https://discord.gg/VEWFTu95yM" target="_blank" rel="noopener">Support</a><a class="keep btn pri sm" href="/invite">Invite</a></nav>
+  <button class="themebtn" id="theme" aria-label="Switch between light and dark theme">&#9680;</button>
+</div></header>
+<main class="bl"><div id="app"><div class="err"><p>Loading battle log&hellip;</p></div></div></main>
+<footer><div class="wrap"><span>&copy; Soza Bot. Not affiliated with Discord or Hasbro.</span><span><a href="/privacy-policy">Privacy Policy</a> &middot; <a href="/terms-of-service">Terms of Service</a> &middot; <a href="https://discord.gg/VEWFTu95yM" target="_blank" rel="noopener">Server</a></span></div></footer>
+<script src="/site/theme.js"></script>
+<script>
+(function(){
+var app=document.getElementById('app');
+var uuid=new URLSearchParams(location.search).get('uuid')||'';
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function emo(s){return esc(s).replace(/&lt;(a?):\w+:(\d+)&gt;/g,function(_,a,id){return '<img class="emo" alt="" src="https://cdn.discordapp.com/emojis/'+id+'.'+(a?'gif':'png')+'?size=64">'})}
+function num(n){return Number(n||0).toLocaleString('en-US')}
+function fail(t,m){app.innerHTML='<div class="err"><h1>'+esc(t)+'</h1><p>'+esc(m)+'</p></div>'}
+if(!/^[A-Za-z0-9-]{8,64}$/.test(uuid)){fail('Battle log not found','This link is missing a valid battle log id.');return}
+var D,page=0,tab='overview',mode='recv',sel='p0';
+var KIND={dmg:['d','damage'],heal:['h','healing'],repl:['r','replenishing'],wp:['w','WP used']};
+function sideOf(id){return id[0]==='p'?D.player:D.enemy}
+function animalOf(id){return sideOf(id).animals[Number(id.slice(1))]}
+function unit(id,t,right){
+  var a=animalOf(id),i=Number(id.slice(1)),st=D.turns[t][id[0]==='p'?'player':'enemy'][i];
+  var hp=st[0],wp=st[1],hpp=Math.min(100,a.hp?hp/a.hp*100:0),wpp=Math.min(100,a.wp?wp/a.wp*100:0);
+  var g=a.weapon?emo(a.weapon.icon)+emo(a.weapon.passives)+' <span style="color:var(--muted)">'+esc(a.weapon.q)+'%</span>':'<span style="color:var(--muted)">no weapon</span>';
+  var buffs=st[2].length?' '+st[2].map(emo).join(''):'';
+  return '<div class="unit'+(right?' right':'')+(hp<=0?' dead':'')+'"><div class="pic">'+emo(a.emoji)+'</div><div class="info">'+
+   '<div class="bar"><i style="width:'+hpp+'%"></i><span>'+num(hp)+' / '+num(a.hp)+'</span></div>'+
+   '<div class="bar wp"><i style="width:'+wpp+'%"></i><span>'+num(wp)+' / '+num(a.wp)+'</span></div>'+
+   '<div class="nm">'+(right?'<b>'+esc(a.name)+'</b><span>LvL '+a.lvl+'</span>':'<span>LvL '+a.lvl+'</span><b>'+esc(a.name)+'</b>')+'</div>'+
+   '<div class="st"><span>STR '+num(a.str)+'</span><span>MAG '+num(a.mag)+'</span><span>PR '+esc(a.pr)+'</span><span>MR '+esc(a.mr)+'</span></div>'+
+   '<div class="gear">'+g+buffs+'</div></div></div>';
+}
+function arena(){
+  var n=Math.max(D.player.animals.length,D.enemy.animals.length),h='';
+  for(var i=0;i<n;i++){
+    h+=(D.player.animals[i]?unit('p'+i,page,false):'<div></div>')+(D.enemy.animals[i]?unit('e'+i,page,true):'<div></div>');
+  }
+  return '<div class="arena">'+h+'</div>';
+}
+function rowFor(id){
+  var a=animalOf(id),o=D.ov[id][mode],foe=id[0]!==sel[0];
+  return '<button class="row'+(id===sel?' sel':'')+(foe?' foe':'')+'" data-id="'+id+'"><div class="t"><span>'+emo(a.emoji)+'</span><span>'+esc(a.name)+'</span></div><div class="chips">'+
+   '<div class="chip c-d">'+num(o.dmg)+'</div><div class="chip c-h">'+num(o.heal)+'</div><div class="chip c-r">'+num(o.repl)+'</div><div class="chip c-w">'+num(o.wp)+'</div></div></button>';
+}
+function overview(){
+  var ids=[];D.player.animals.forEach(function(_,i){ids.push('p'+i)});D.enemy.animals.forEach(function(_,i){ids.push('e'+i)});
+  var a=animalOf(sel),o=D.ov[sel][mode],h='';
+  h+='<div class="panel"><h2>Battle Overview</h2><div class="sub2">Full battle</div>'+
+   '<div style="margin-top:14px"><div class="seg" role="group"><button data-mode="recv" aria-pressed="'+(mode==='recv')+'">Received</button><button data-mode="given" aria-pressed="'+(mode==='given')+'">Given</button></div></div>'+
+   '<div class="rows">'+ids.map(rowFor).join('')+'</div>'+
+   '<div class="legend"><span><i style="background:#e5534b"></i>dmg</span><span><i style="background:#3aa65a"></i>heal</span><span><i style="background:#3b82f6"></i>repl</span><span><i style="background:#9b6bd6"></i>wp</span></div>'+
+   '<div class="detail"><div class="dh"><div class="pic">'+emo(a.emoji)+'</div><div><b>'+esc(a.name)+'</b><span class="tag">'+(sel[0]==='p'?'ALLY':'ENEMY')+'</span><div class="sub2">Values '+(mode==='recv'?'received':'given')+'</div></div></div>'+
+   '<div class="tiles"><div class="tile d"><small>DAMAGE</small><b>'+num(o.dmg)+'</b></div><div class="tile h"><small>HEALING</small><b>'+num(o.heal)+'</b></div><div class="tile r"><small>REPLENISH</small><b>'+num(o.repl)+'</b></div><div class="tile w"><small>WP USED</small><b>'+num(o.wp)+'</b></div></div>';
+  o.list.forEach(function(r){
+    var b=animalOf(r.id),k=KIND[r.k],ally=r.id[0]===sel[0];
+    h+='<details class="src '+k[0]+'"><summary>'+emo(b.emoji)+' '+esc(b.name)+'<span class="tag'+(ally?'':' foe')+'">'+(ally?'ALLY':'ENEMY')+'</span><span class="big">'+num(r.n)+' '+k[1]+'</span></summary><ul>'+r.lines.map(function(l){return '<li>'+esc(l)+'</li>'}).join('')+'</ul></details>';
+  });
+  return h+'</div></div>';
+}
+function logs(){
+  var t=D.turns[page],lines=t.lines||[];
+  var txt=page===0?'; Battle start. Use the arrows to move through the turns.':(lines.length?lines.map(function(l){return esc(l).replace(/^\[(\w+\+*)\]/,'<span class="tg">[$1]</span>')}).join('\n'):'; Nothing happened this turn.');
+  return '<div class="logbox">'+txt+'</div>';
+}
+function draw(){
+  var last=D.turns.length-1,r=D.result||{};
+  app.innerHTML='<div class="blframe"><h1>'+esc(D.player.name)+' &nbsp;vs&nbsp; '+esc(D.enemy.name)+'</h1>'+
+   '<div class="sub">'+(r.damage!=null?'Damage dealt: '+num(r.damage):esc(D.title||''))+'</div>'+arena()+
+   '<div class="pager"><button id="prev" aria-label="Previous turn"'+(page<=0?' disabled':'')+'>&#8249;</button><span>'+(page+1)+' / '+D.turns.length+'</span><button id="next" aria-label="Next turn"'+(page>=last?' disabled':'')+'>&#8250;</button></div>'+
+   (page===last&&r.text?'<div class="resbar">'+esc(r.text)+'</div>':'')+
+   '<div class="center"><div class="seg" role="group"><button data-tab="overview" aria-pressed="'+(tab==='overview')+'">Overview</button><button data-tab="logs" aria-pressed="'+(tab==='logs')+'">Logs</button></div></div>'+
+   (tab==='overview'?overview():logs())+'</div>';
+}
+app.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b||!D)return;
+  if(b.id==='prev'&&page>0)page--;else if(b.id==='next'&&page<D.turns.length-1)page++;
+  else if(b.dataset.tab)tab=b.dataset.tab;else if(b.dataset.mode)mode=b.dataset.mode;else if(b.dataset.id)sel=b.dataset.id;else return;
+  var y=window.scrollY;draw();window.scrollTo(0,y);
+});
+fetch('/battle-log/data/'+encodeURIComponent(uuid)).then(function(r){
+  if(r.status===404)throw new Error('nf');if(!r.ok)throw new Error('err');return r.json();
+}).then(function(d){
+  D=d;page=0;document.title=D.player.name+' vs '+D.enemy.name+' - Soza Battle Log';draw();
+}).catch(function(e){
+  if(e.message==='nf')fail('Battle log not found','This log does not exist or was deleted. Battle logs are kept for 30 days.');else fail('Something went wrong','Could not load this battle log. Please try again later.');
+});
+})();
+</script>
+</body>
+</html>

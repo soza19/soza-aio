@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Soza Bot</title>
+<meta name="description" content="Soza is an all-in-one Discord bot: economy and games, music, moderation, leveling, and Discord Activity games.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="/site/site.css">
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="logo" href="/"><i></i>soza</a>
+  <nav><a href="/#features">Features</a><a href="/#commands">Commands</a><a href="/#activity">Activity</a><a href="/#faq">FAQ</a><a href="https://discord.gg/VEWFTu95yM" target="_blank" rel="noopener">Support</a><a class="keep btn pri sm" href="/invite">Invite</a></nav>
+  <button class="themebtn" id="theme" aria-label="Switch between light and dark theme">&#9680;</button>
+</div></header>
+
+<main id="top">
+<div class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow" style="color:#7db4ff">All-in-one Discord bot</div>
+    <h1 style="margin-top:14px">One bot to <em>play, listen,</em> and run your server.</h1>
+    <p class="lead">Soza brings a fun economy with games, music with control buttons, leveling, full moderation, and games right inside Discord Activities like Ludo, Uno, Chess, Poker, and Monopoly.</p>
+    <div class="cta"><a class="btn pri" href="/invite">Invite to your server</a><a class="btn ghost" href="#commands">View commands</a></div>
+    <div class="prefix">Economy prefix <b>s</b> &nbsp; music <b>s!</b> &nbsp; general <b>.</b> &nbsp; or slash <b>/</b></div>
+  </div>
+  <div class="chat" aria-label="Example conversation with Soza">
+    <div class="msg"><div class="av">S</div><div class="b"><div class="n">soza</div><div class="t"><code>shunt</code></div></div></div>
+    <div class="msg"><div class="av bot">s</div><div class="b"><div class="n">Soza <span class="tag">BOT</span></div><div class="t">soza went hunting and found a rare animal.<div class="embed"><b>Hunt result</b><br>A new animal joined your zoo. Check it with <code>szoo</code>.</div></div></div></div>
+    <div class="msg"><div class="av">S</div><div class="b"><div class="n">soza</div><div class="t"><code>scf 500 h</code></div></div></div>
+    <div class="msg"><div class="av bot">s</div><div class="b"><div class="n">Soza <span class="tag">BOT</span></div><div class="t">soza bet 500 cash on heads. The coin spins&hellip; and soza wins 2x.</div></div></div>
+  </div>
+</div></div>
+
+<section id="features"><div class="wrap">
+  <div class="head"><div class="eyebrow">Features</div><h2>Everything your server needs in one place</h2><p>Turn on what you need and ignore the rest. Every feature has its own commands and can be configured per server.</p></div>
+  <div class="grid">
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.5 9c-.6-.8-1.5-1-2.5-1-1.3 0-2.3.6-2.3 1.7 0 2.4 5 1.1 5 3.6 0 1.1-1 1.8-2.6 1.8-1 0-2-.4-2.6-1.2"/></svg></div><h3>Economy and games</h3><p>Global cash, daily rewards with streaks, coinflip, slots, blackjack, roulette, mines, lottery, and server or global leaderboards.</p><div class="ex">sdaily &middot; ss 500 &middot; sbj 1000</div></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 20c0-6 3-9 8-9s8 3 8 9M9 7a3 3 0 1 0 6 0 3 3 0 0 0-6 0"/></svg></div><h3>Zoo, battles, and bosses</h3><p>Hunt animals, build your collection, assemble a team, upgrade weapons, and take on guild bosses. Every fight gets a full battle log on this site.</p><div class="ex">shunt &middot; sbattle &middot; sboss</div></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg></div><h3>Music</h3><p>Play from YouTube and Spotify with control buttons, 24/7 mode, autoplay, lyrics, and a soundboard.</p><div class="ex">.play &middot; s!play &middot; .lyrics</div></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></div><h3>Moderation</h3><p>Ban, kick, timeout, purge, quarantine, reports, plus configurable anti-spam and anti-raid modules.</p><div class="ex">/ban &middot; /timeout &middot; /purge</div></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 20h18M6 20V10M12 20V4M18 20v-7"/></svg></div><h3>Leveling and cards</h3><p>Chat XP, level cards with a custom background, rankings, and rewards when you level up.</p><div class="ex">slevel &middot; /levelcard</div></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div><h3>Server setup</h3><p>Auto role, tickets, modmail, reaction roles, giveaways, counting, server stats, logs, welcome messages, and more.</p><div class="ex">/setup-autorole &middot; /giveaway</div></div>
+  </div>
+</div></section>
+
+<section id="commands" style="padding-top:0"><div class="wrap">
+  <div class="head"><div class="eyebrow">Commands</div><h2>Find a command</h2><p>The most used commands. Type <code>shelp</code> or <code>/help</code> in Discord for the full list.</p></div>
+  <div class="cmdtools"><input class="search" id="q" type="search" placeholder="Search, for example daily, play, ban&hellip;" aria-label="Search commands"><div class="tabs" id="tabs" role="group" aria-label="Category"></div></div>
+  <div class="cmds" id="cmds" aria-live="polite"></div>
+  <p class="note">Economy commands are typed in chat without a dot, for example <code>sdaily</code>. Betting <code>all</code> uses your whole balance up to the maximum bet.</p>
+</div></section>
+
+<section class="band"><div class="wrap split">
+  <div class="head" style="margin:0"><div class="eyebrow">Slots</div><h2>Clear odds</h2><p>Soza shows the odds and multipliers of its games, so there are no hidden numbers. Here is an example slots table (<code>ss</code>).</p></div>
+  <div class="tablewrap"><table><thead><tr><th>Result</th><th>Multiplier</th><th>Chance</th></tr></thead><tbody>
+    <tr><td>3 of a kind (basic)</td><td>x1</td><td>20%</td></tr><tr><td>3 hearts</td><td>x2</td><td>20%</td></tr><tr><td>3 cherries</td><td>x3</td><td>5%</td></tr><tr><td>3 cash coins</td><td>x4</td><td>2.5%</td></tr><tr><td>Special combo</td><td>x10</td><td>1%</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<section id="battlelog"><div class="wrap">
+  <div class="head"><div class="eyebrow">Boss battles</div><h2>Every boss fight has a battle log</h2><p>After you fight a guild boss, a scroll (&#128220;) appears next to your name on the boss message. One scroll is one fight. Tap it to open the full log: turn by turn health and WP, damage, healing, and who did what.</p></div>
+</div></section>
+
+<section id="activity" style="padding-top:0"><div class="wrap">
+  <div class="head"><div class="eyebrow">Discord Activity</div><h2>Play together without leaving Discord</h2><p>Open it from the Activity button in a voice channel, or with <code>/launch</code>. Games run inside Discord, even in DMs and group chats.</p></div>
+  <div class="games">
+    <div class="game">Ludo<small>2&ndash;4 players</small></div>
+    <div class="game">Snakes &amp; Ladders<small>3D dice</small></div>
+    <div class="game">Uno<small>cards</small></div>
+    <div class="game">Chess<small>1 vs 1</small></div>
+    <div class="game">Poker<small>cards</small></div>
+    <div class="game">Monopoly<small>2&ndash;8 players</small></div>
+  </div>
+  <p class="note">In Monopoly the host picks the starting cash in the lobby, and every price scales with it.</p>
+</div></section>
+
+<section id="faq" style="padding-top:0"><div class="wrap" style="max-width:760px">
+  <div class="head"><div class="eyebrow">FAQ</div><h2>Common questions</h2></div>
+  <details><summary>How do I get started?</summary><p>Invite Soza to your server, then type <code>/help</code> or <code>shelp</code>. For the economy, accept the rules when asked, then type <code>sdaily</code> to claim your first daily reward.</p></details>
+  <details><summary>Why do economy commands start with an s?</summary><p>The economy uses the prefix <code>s</code> so commands are quick to type, for example <code>scash</code>. Music uses <code>s!</code> or <code>.</code>, and general features use slash commands.</p></details>
+  <details><summary>Can I turn commands off in a channel?</summary><p>Yes. Use <code>sdisable &lt;command&gt;</code> or <code>sdisable all</code> in that channel, and <code>senable</code> to turn them back on. You need the Manage Channel permission.</p></details>
+  <details><summary>Does Activity work in DMs?</summary><p>Activity games can be played in servers, DMs, and group chats. Music still needs a server and a voice channel.</p></details>
+  <details><summary>Are there bet limits?</summary><p>Yes. Every bet has a minimum and a maximum, and games have cooldowns so it stays fair for everyone.</p></details>
+  <details><summary>Where can I get help?</summary><p>Join our <a href="https://discord.gg/VEWFTu95yM" target="_blank" rel="noopener" style="color:var(--accent)">support server</a> and ask. You can also read the <a href="/privacy-policy" style="color:var(--accent)">Privacy Policy</a> and <a href="/terms-of-service" style="color:var(--accent)">Terms of Service</a>.</p></details>
+</div></section>
+</main>
+
+<footer><div class="wrap"><span>&copy; Soza Bot. Not affiliated with Discord or Hasbro.</span><span><a href="/privacy-policy">Privacy Policy</a> &middot; <a href="/terms-of-service">Terms of Service</a> &middot; <a href="https://discord.gg/VEWFTu95yM" target="_blank" rel="noopener">Server</a></span></div></footer>
+<script src="/site/theme.js"></script>
+<script>
+var CMDS = [
+ ['Economy','scash','Check your cash balance.'],['Economy','sdaily','Daily reward with a streak, resets at 00:00 WIB.'],['Economy','sgive @user amount','Send cash to another player.'],
+ ['Economy','scf amount h/t','Coinflip. A win pays 2x.'],['Economy','ss amount','Slots with an open multiplier table.'],['Economy','sbj amount','Blackjack with Hit and Stand buttons.'],
+ ['Economy','shl amount','HighLow: guess the next card, then cash out.'],['Economy','srl amount choice','Roulette: red, black, green, odd, even, or a number.'],['Economy','smines amount','Mines: open tiles and cash out before you hit a mine.'],
+ ['Economy','slottery amount','Daily lottery, one pool for every server.'],['Economy','sdrop amount','Drop cash in the channel, first to grab it wins.'],['Economy','spickup','Pick up cash dropped in this channel.'],
+ ['Economy','slb','Leaderboards for cash, streak, level, or per server.'],['Economy','smy','See your own rank.'],['Economy','slevel','Level card with XP and global rank.'],
+ ['Zoo and battle','shunt','Hunt animals for your zoo.'],['Zoo and battle','szoo','View your animal collection.'],['Zoo and battle','steam','Set up your battle team.'],['Zoo and battle','sbattle','Battle with your animal team.'],
+ ['Zoo and battle','sboss','Fight the guild boss with your daily tickets.'],['Zoo and battle','sweapon','View and manage weapons.'],['Zoo and battle','sshop','Buy items from the shop.'],['Zoo and battle','sinv','See your inventory.'],['Zoo and battle','squest','Daily quests and rewards.'],
+ ['Zoo and battle','srace','Race with a bet.'],['Zoo and battle','smarry @user','Propose to another player.'],
+ ['Music','.play song','Play from YouTube or a public Spotify link.'],['Music','s!play song','Same as .play, music prefix only.'],['Music','.stop','Stop the music and leave voice.'],['Music','.join / .leave','Join or leave the voice channel.'],
+ ['Music','.247','Keep the bot in the voice channel.'],['Music','.autoplay','Keep playing similar songs automatically.'],['Music','/song-lyrics','Search song lyrics.'],['Music','/soundboard','Play sound effects.'],['Music','/tts','Have the bot read text in voice.'],
+ ['Moderation','/ban','Ban a member.'],['Moderation','/kick','Kick a member.'],['Moderation','/timeout','Temporarily mute a member.'],['Moderation','/unban','Unban a member.'],['Moderation','/purge','Delete many messages at once.'],
+ ['Moderation','/quarantine','Quarantine a suspicious member.'],['Moderation','/report','Report a user to moderators.'],['Moderation','/createrole','Create a new role.'],
+ ['Setup','/setup-autorole','Automatic role for new members.'],['Setup','/manage-ticket','Help ticket system.'],['Setup','/setup-modmail','Modmail through DMs.'],['Setup','/setup-reactionroles','Roles through reactions.'],
+ ['Setup','/giveaway','Create and manage giveaways.'],['Setup','/setup-counting','Counting channel.'],['Setup','/setup-serverstats','Server stats in channels.'],['Setup','/setup-logs','Log server activity.'],['Setup','/setup-leveling','Configure server leveling.'],
+ ['Setup','/setup-invitetracker','Track invites.'],['Setup','/setup-stickymessage','A message that stays at the bottom.'],['Setup','/setup-birthday','Automatic birthday messages.'],
+ ['Activity','/launch','Open Activity games: Ludo, Snakes &amp; Ladders, Uno, Chess, Poker, Monopoly.'],['General','/help','Full command list.'],['General','shelp','Economy help.'],['General','sdisable command','Turn a command off in this channel.'],['General','senable command','Turn a command back on in this channel.']
+];
+var cats = ['All'].concat(CMDS.map(function(c){return c[0]}).filter(function(v,i,a){return a.indexOf(v)===i}));
+var cur = 'All', q = '';
+var tabs = document.getElementById('tabs'), list = document.getElementById('cmds'), box = document.getElementById('q');
+function esc(s){return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function render(){
+  tabs.innerHTML = cats.map(function(c){return '<button class="tab" aria-pressed="'+(c===cur)+'" data-c="'+c+'">'+c+'</button>'}).join('');
+  var rows = CMDS.filter(function(r){return (cur==='All'||r[0]===cur)&&(r[1]+' '+r[2]).toLowerCase().indexOf(q)>-1});
+  list.innerHTML = rows.length ? rows.map(function(r){return '<div class="cmd"><code>'+esc(r[1])+'</code><span>'+r[2]+'</span></div>'}).join('') : '<div class="empty">No matching commands.</div>';
+}
+tabs.addEventListener('click',function(e){var b=e.target.closest('button');if(b){cur=b.getAttribute('data-c');render();}});
+box.addEventListener('input',function(){q=box.value.trim().toLowerCase();render();});
+render();
+</script>
+</body>
+</html>
