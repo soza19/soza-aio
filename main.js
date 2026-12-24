@@ -40,6 +40,12 @@ try {
 } catch (error) {
     console.error('[ACTIVITY] failed to start:', error.message);
 }
+try {
+    // Website: halaman utama, privacy policy, terms, dan battle log
+    require('./handlers/site').mount(httpApp, client);
+} catch (error) {
+    console.error('[SITE] failed to start:', error.message);
+}
 require('./handlers/economyScheduler')(client);
 require('./handlers/embedScheduler')(client);
 require('./handlers/embedBuilderModals')(client);
