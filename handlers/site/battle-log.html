@@ -43,13 +43,39 @@ function unit(id,t,right){
    '<div class="st"><span>STR '+num(a.str)+'</span><span>MAG '+num(a.mag)+'</span><span>PR '+esc(a.pr)+'</span><span>MR '+esc(a.mr)+'</span></div>'+
    '<div class="gear" data-wpn="'+id+'">'+g+buffs+'</div></div></div>';
 }
-function arena(){
+function arenaHtml(){
   var n=Math.max(D.player.animals.length,D.enemy.animals.length),h='';
   for(var i=0;i<n;i++){
     h+=(D.player.animals[i]?unit('p'+i,page,false):'<div></div>')+(D.enemy.animals[i]?unit('e'+i,page,true):'<div></div>');
   }
   return '<div class="arena">'+h+'</div>';
 }
+function buffByEmoji(e){
+  var k=Object.keys(D.reg.buffs);for(var i=0;i<k.length;i++)if(D.reg.buffs[k[i]].emoji===e)return {key:k[i]};
+  var all=D.player.animals.concat(D.enemy.animals);
+  for(var j=0;j<all.length;j++){var ws=all[j].weapon;if(!ws)continue;for(var m=0;m<ws.buffs.length;m++)if(ws.buffs[m].emoji===e){var b=ws.buffs[m];D.reg.buffs['~'+b.cls]={kind:'buff',cls:b.cls,name:b.name,emoji:b.emoji,desc:b.desc,debuff:false};return {key:'~'+b.cls}}}
+  return null;
+}
+/* Gambar battle dari bot + area klik tak terlihat di atasnya (posisi mengikuti battleImage.js: lebar 456, baris 77, atas 6) */
+function arena(){
+  var W=456,RH=77,TOP=6,BOX=66,n=Math.max(D.player.animals.length,D.enemy.animals.length,3),H=TOP+n*RH-1,hs='';
+  function hot(x,y,w,h,attr){hs+='<button class="hot" '+attr+' style="left:'+(x/W*100)+'%;top:'+(y/H*100)+'%;width:'+(w/W*100)+'%;height:'+(h/H*100)+'%"></button>'}
+  ['p','e'].forEach(function(side){
+    var list=side==='p'?D.player.animals:D.enemy.animals,left=side==='p';
+    list.forEach(function(a,i){
+      var id=side+i,y0=TOP+i*RH,boxX=left?6:W-6-BOX,bx=left?boxX+BOX:250,barW=left?134:boxX-250;
+      hot(boxX,y0,BOX,BOX,'data-an="'+id+'"');
+      if(a.weapon)hot(left?bx+2:bx+barW-34,y0+38,32,32,'data-wpn="'+id+'"');
+      var st=D.turns[page][left?'player':'enemy'][i];
+      (st?st[2]:[]).slice(0,4).forEach(function(e,k){
+        var f=buffByEmoji(e);if(!f)return;
+        var statX=left?bx+35:bx+90;hot(left?statX+33+k*17:bx+52-k*17,y0+40,16,16,'data-bf="'+esc(f.key)+'"');
+      });
+    });
+  });
+  return '<div class="arenaimg" id="arimg"><div class="arwrap"><img alt="Battle" src="/battle-log/img/'+encodeURIComponent(uuid)+'/'+page+'.png" onerror="arFail()">'+hs+'</div></div>';
+}
+window.arFail=function(){var e=document.getElementById('arimg');if(e)e.outerHTML=arenaHtml()};
 function rowFor(id){
   var a=animalOf(id),o=D.ov[id][mode],foe=id[0]!==sel[0];
   return '<button class="row'+(id===sel?' sel':'')+(foe?' foe':'')+'" data-id="'+id+'"><div class="t"><span>'+emo(a.emoji)+'</span><span>'+emo(a.name)+'</span></div><div class="chips">'+
@@ -61,7 +87,7 @@ function overview(){
   h+='<div class="panel"><h2>Battle Overview</h2><div class="sub2">Full battle</div>'+
    '<div style="margin-top:14px"><div class="seg" role="group"><button data-mode="recv" aria-pressed="'+(mode==='recv')+'">Received</button><button data-mode="given" aria-pressed="'+(mode==='given')+'">Given</button></div></div>'+
    '<div class="rows">'+ids.map(rowFor).join('')+'</div>'+
-   '<div class="legend"><span><i style="background:#e5534b"></i>dmg</span><span><i style="background:#3aa65a"></i>heal</span><span><i style="background:#3b82f6"></i>repl</span><span><i style="background:#9b6bd6"></i>wp</span></div>'+
+   '<div class="legend"><span><i style="background:#e5534b"></i>dmg</span><span><i style="background:#3aa65a"></i>heal</span><span><i style="background:#7ab8f5"></i>repl</span><span><i style="background:#9b6bd6"></i>wp</span></div>'+
    '<div class="detail"><div class="dh"><div class="pic">'+emo(a.emoji)+'</div><div><b>'+emo(a.name)+'</b><span class="tag">'+(sel[0]==='p'?'ALLY':'ENEMY')+'</span><div class="sub2">Values '+(mode==='recv'?'received':'given')+'</div></div></div>'+
    '<div class="tiles"><div class="tile d"><small>DAMAGE</small><b>'+num(o.dmg)+'</b></div><div class="tile h"><small>HEALING</small><b>'+num(o.heal)+'</b></div><div class="tile r"><small>REPLENISH</small><b>'+num(o.repl)+'</b></div><div class="tile w"><small>WP USED</small><b>'+num(o.wp)+'</b></div></div>';
   o.list.forEach(function(r){
@@ -87,6 +113,10 @@ function nameIndex(){
   D.player.animals.forEach(function(a,i){NAMEIDX[a.name.toLowerCase()]='p'+i});
   return NAMEIDX;
 }
+function tagEmoji(ctx,info){
+  if(info.kind==='weapon'||info.kind==='passive'){var f=actorWith(ctx,info.cls,info.kind);if(f)return info.kind==='weapon'?f.w.emoji:f.p.emoji}
+  return info.emoji;
+}
 function lineHtml(raw){
   var m=/^( *)(.*)$/.exec(raw),depth=Math.floor(m[1].length/2),txt=m[2],tag='',rest=txt,i=LINES.length;
   var ctx={tag:'',an:[],text:txt};LINES.push(ctx);
@@ -108,7 +138,7 @@ function lineHtml(raw){
   var head='';
   if(ctx.tag){
     var info=D.reg.tags[ctx.tag];
-    head=info?'<button class="tagb" data-tag="'+esc(ctx.tag)+'" data-l="'+i+'">'+emo(info.emoji)+' '+esc(ctx.tag)+'</button> ':'<span class="tagb" style="cursor:default">'+esc(ctx.tag)+'</span> ';
+    head=info?'<button class="tagb" data-tag="'+esc(ctx.tag)+'" data-l="'+i+'">'+((info.kind==='weapon'||info.kind==='passive')?'[':'')+emo(tagEmoji(ctx,info))+' '+esc(ctx.tag)+((info.kind==='weapon'||info.kind==='passive')?']':'')+'</button> ':'<span class="tagb" style="cursor:default">'+esc(ctx.tag)+'</span> ';
   }
   return '<div class="ll" style="padding-left:'+(depth*1.4)+'em">'+head+out+'</div>';
 }
@@ -150,7 +180,7 @@ function actorWith(ctx,cls,kind){
 }
 function who(id){var a=animalOf(id);return '<span class="pill an '+(id[0]==='p'?'ally':'foe')+'">'+emo(a.emoji)+' '+emo(a.name)+'</span>'}
 function buffPop(info,ctx){
-  var f=ctx&&actorWith(ctx,info.cls,'buff'),desc=f?f.b.desc:info.desc.replace(/\?/g,'X');
+  var f=ctx&&actorWith(ctx,info.cls,'buff');if(!f){var all=D.player.animals.concat(D.enemy.animals);for(var z=0;z<all.length&&!f;z++){var ww=all[z].weapon;if(!ww)continue;var bb=ww.buffs.filter(function(q){return q.cls===info.cls})[0];if(bb)f={b:bb}}}var desc=f?f.b.desc:info.desc.replace(/\?/g,'X');
   var h='<div class="phead"><h3>'+emo(info.emoji)+' '+esc(info.name)+'</h3></div>'+kv('Type',info.debuff?'Debuff':'Buff');
   if(ctx&&ctx.an.length){h+=kv('Owner',who(ctx.an[0]))+kv('Target',who(ctx.an[ctx.an.length-1]))}
   h+='<div class="pdesc">'+kv('Description',md(desc))+'</div>';pop(h);
