@@ -34,14 +34,14 @@ function animalOf(id){return sideOf(id).animals[Number(id.slice(1))]}
 function unit(id,t,right){
   var a=animalOf(id),i=Number(id.slice(1)),st=D.turns[t][id[0]==='p'?'player':'enemy'][i];
   var hp=st[0],wp=st[1],hpp=Math.min(100,a.hp?hp/a.hp*100:0),wpp=Math.min(100,a.wp?wp/a.wp*100:0);
-  var g=a.weapon?emo(a.weapon.icon)+emo(a.weapon.passives)+' <span style="color:var(--muted)">'+esc(a.weapon.q)+'%</span>':'<span style="color:var(--muted)">no weapon</span>';
+  var g=a.weapon?emo(a.weapon.icon)+a.weapon.passives.map(function(p){return emo(p.emoji)}).join('')+' <span style="color:var(--muted)">'+esc(a.weapon.q)+'%</span>':'<span style="color:var(--muted)">no weapon</span>';
   var buffs=st[2].length?' '+st[2].map(emo).join(''):'';
-  return '<div class="unit'+(right?' right':'')+(hp<=0?' dead':'')+'"><div class="pic">'+emo(a.emoji)+'</div><div class="info">'+
+  return '<div class="unit'+(right?' right':'')+(hp<=0?' dead':'')+'"><div class="pic" data-an="'+id+'">'+emo(a.emoji)+'</div><div class="info">'+
    '<div class="bar"><i style="width:'+hpp+'%"></i><span>'+num(hp)+' / '+num(a.hp)+'</span></div>'+
    '<div class="bar wp"><i style="width:'+wpp+'%"></i><span>'+num(wp)+' / '+num(a.wp)+'</span></div>'+
    '<div class="nm">'+(right?'<b>'+esc(a.name)+'</b><span>LvL '+a.lvl+'</span>':'<span>LvL '+a.lvl+'</span><b>'+esc(a.name)+'</b>')+'</div>'+
    '<div class="st"><span>STR '+num(a.str)+'</span><span>MAG '+num(a.mag)+'</span><span>PR '+esc(a.pr)+'</span><span>MR '+esc(a.mr)+'</span></div>'+
-   '<div class="gear">'+g+buffs+'</div></div></div>';
+   '<div class="gear" data-wpn="'+id+'">'+g+buffs+'</div></div></div>';
 }
 function arena(){
   var n=Math.max(D.player.animals.length,D.enemy.animals.length),h='';
@@ -70,10 +70,108 @@ function overview(){
   });
   return h+'</div></div>';
 }
+var LINES=[];
+function md(t){return emo(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}
+function anOf(id){return animalOf(id)}
+function reNames(){
+  var names=[];
+  D.player.animals.concat(D.enemy.animals).forEach(function(a){names.push(a.name)});
+  var buffs=Object.keys((D.reg&&D.reg.buffs)||{});
+  var all=names.concat(buffs).sort(function(x,y){return y.length-x.length}).map(function(n){return n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')});
+  return new RegExp('(?<![\\w])('+all.join('|')+')(?![\\w])|(-?\\d+)(?= (?:HP|WP)\\b)','gi');
+}
+var NAMEIDX=null;
+function nameIndex(){
+  if(NAMEIDX)return NAMEIDX;NAMEIDX={};
+  D.enemy.animals.forEach(function(a,i){NAMEIDX[a.name.toLowerCase()]='e'+i});
+  D.player.animals.forEach(function(a,i){NAMEIDX[a.name.toLowerCase()]='p'+i});
+  return NAMEIDX;
+}
+function lineHtml(raw){
+  var m=/^( *)(.*)$/.exec(raw),depth=Math.floor(m[1].length/2),txt=m[2],tag='',rest=txt,i=LINES.length;
+  var ctx={tag:'',an:[],text:txt};LINES.push(ctx);
+  var tm=/^\[([A-Z0-9]+\+*)\]\s*/.exec(txt);
+  if(tm){ctx.tag=tm[1];rest=txt.slice(tm[0].length)}
+  var idx=nameIndex(),re=reNames(),out='',last=0,x;
+  while((x=re.exec(rest))){
+    out+=esc(rest.slice(last,x.index));last=x.index+x[0].length;
+    if(x[2]!==undefined){
+      var kind=/^ ?WP/.test(rest.slice(last))?'WP':'HP';
+      out+='<button class="pill nm" data-num="'+kind+'" data-n="'+esc(x[2])+'" data-l="'+i+'">'+esc(x[2])+'</button>';
+    }else{
+      var id=idx[x[1].toLowerCase()];
+      if(id){ctx.an.push(id);var a=animalOf(id);out+='<button class="pill an '+(id[0]==='p'?'ally':'foe')+'" data-an="'+id+'">'+emo(a.emoji)+' '+esc(x[1])+'</button>'}
+      else{var bf=D.reg.buffs[x[1].toLowerCase()];out+='<button class="pill bf" data-bf="'+esc(x[1].toLowerCase())+'" data-l="'+i+'">'+emo(bf.emoji)+' '+esc(x[1])+'</button>'}
+    }
+  }
+  out+=esc(rest.slice(last));
+  var head='';
+  if(ctx.tag){
+    var info=D.reg.tags[ctx.tag];
+    head=info?'<button class="tagb" data-tag="'+esc(ctx.tag)+'" data-l="'+i+'">'+emo(info.emoji)+' '+esc(ctx.tag)+'</button> ':'<span class="tagb" style="cursor:default">'+esc(ctx.tag)+'</span> ';
+  }
+  return '<div class="ll" style="padding-left:'+(depth*1.4)+'em">'+head+out+'</div>';
+}
 function logs(){
-  var t=D.turns[page],lines=t.lines||[];
-  var txt=page===0?'; Battle start. Use the arrows to move through the turns.':(lines.length?lines.map(function(l){return esc(l).replace(/^\[(\w+\+*)\]/,'<span class="tg">[$1]</span>')}).join('\n'):'; Nothing happened this turn.');
-  return '<div class="logbox">'+txt+'</div>';
+  var t=D.turns[page],lines=t.lines||[];LINES=[];
+  var body=page===0?'<div class="ll muted">Battle start. Use the arrows to move through the turns.</div>':(lines.length?lines.map(lineHtml).join(''):'<div class="ll muted">Nothing happened this turn.</div>');
+  return '<div class="panel logs">'+body+'</div>';
+}
+/* ---- popups ---- */
+function pop(html){
+  var o=document.getElementById('pop');if(!o){o=document.createElement('div');o.id='pop';o.className='popov';document.body.appendChild(o);o.addEventListener('click',function(e){if(e.target===o||e.target.closest('[data-close]'))o.hidden=true})}
+  o.innerHTML='<div class="pop" role="dialog">'+html+'</div>';o.hidden=false;
+}
+function kv(k,v){return '<div class="kv"><b>'+k+':</b> '+v+'</div>'}
+function bigEmo(s){return '<div class="popimg">'+emo(s)+'</div>'}
+function weaponPop(w){
+  var h='<div class="phead"><h3>'+esc(w.name)+'</h3>'+bigEmo(w.emoji||w.icon)+'</div>';
+  h+=(w.id?kv('ID','<code>'+esc(w.id)+'</code>'):'')+kv('Rank',emo(w.rankEmoji)+' '+esc(w.rank))+kv('Quality',esc(w.q)+'%')+(w.wear?kv('Wear',esc(w.wear)):'')+(w.kills!=null?kv('Kills',num(w.kills)):'')+kv('Mana Cost',num(w.mana)+' WP');
+  h+='<div class="pdesc">'+kv('Description',md(w.desc))+'</div>';
+  w.buffs.forEach(function(b){h+='<div class="sub">'+emo(b.emoji)+' <b>'+esc(b.name)+'</b> - '+md(b.desc)+'</div>'});
+  w.passives.forEach(function(p){h+='<div class="pdesc">'+emo(p.emoji)+' <b>'+esc(p.name)+'</b> - '+md(p.desc)+'</div>'});
+  pop(h);
+}
+function animalPop(id){
+  var a=animalOf(id),b=a.base||[],lab=['HP','STR','PR','WP','MAG','MR'];
+  var h='<div class="phead"><div><h3>'+esc(a.key||a.name)+'</h3><div class="ital">'+esc(a.desc)+'</div></div>'+bigEmo(a.emoji)+'</div>';
+  h+=kv('Rarity',emo(a.rankEmoji)+' '+esc(a.rank.charAt(0).toUpperCase()+a.rank.slice(1)))+(a.points!=null?kv('Points',num(a.points))+kv('Price',num(a.price))+kv('Essence',num(a.essence)):'')+(a.alias?kv('Alias',esc(a.alias)):'');
+  h+='<div class="stg">'+lab.map(function(l,i){return '<span><i>'+l+'</i> '+esc(b[i])+'</span>'}).join('')+'</div>';
+  h+='<div class="kv muted">LvL '+a.lvl+' &middot; '+(id[0]==='p'?'Ally':'Enemy')+'</div>';
+  pop(h);
+}
+function actorWith(ctx,cls,kind){
+  for(var i=0;i<ctx.an.length;i++){var a=animalOf(ctx.an[i]);if(!a.weapon)continue;
+    if(kind==='weapon'&&a.weapon.cls===cls)return {id:ctx.an[i],w:a.weapon};
+    if(kind==='passive'){var p=a.weapon.passives.filter(function(q){return q.cls===cls})[0];if(p)return {id:ctx.an[i],w:a.weapon,p:p}}
+    if(kind==='buff'){var b=a.weapon.buffs.filter(function(q){return q.cls===cls})[0];if(b)return {id:ctx.an[i],w:a.weapon,b:b}}
+  }
+  return null;
+}
+function who(id){var a=animalOf(id);return '<span class="pill an '+(id[0]==='p'?'ally':'foe')+'">'+emo(a.emoji)+' '+esc(a.name)+'</span>'}
+function buffPop(info,ctx){
+  var f=ctx&&actorWith(ctx,info.cls,'buff'),desc=f?f.b.desc:info.desc.replace(/\?/g,'X');
+  var h='<div class="phead"><h3>'+emo(info.emoji)+' '+esc(info.name)+'</h3></div>'+kv('Type',info.debuff?'Debuff':'Buff');
+  if(ctx&&ctx.an.length){h+=kv('Owner',who(ctx.an[0]))+kv('Target',who(ctx.an[ctx.an.length-1]))}
+  h+='<div class="pdesc">'+kv('Description',md(desc))+'</div>';pop(h);
+}
+function tagPop(tag,ctx){
+  var info=D.reg.tags[tag];if(!info)return;
+  if(info.kind==='weapon'){var f=actorWith(ctx,info.cls,'weapon');if(f)return weaponPop(f.w);return pop('<div class="phead"><h3>'+emo(info.emoji)+' '+esc(info.name)+'</h3></div><div class="pdesc">'+kv('Description',md(info.desc.replace(/\?/g,'X')))+'</div>')}
+  if(info.kind==='passive'){var q=actorWith(ctx,info.cls,'passive');
+    if(q){return pop('<div class="phead"><h3>'+emo(q.p.emoji)+' '+esc(q.p.name)+'</h3></div>'+kv('Owner',who(q.id))+'<div class="pdesc">'+kv('Description',md(q.p.desc))+'</div>')}
+    return pop('<div class="phead"><h3>'+emo(info.emoji)+' '+esc(info.name)+'</h3></div><div class="pdesc">'+kv('Description',md(info.desc.replace(/\?/g,'X')))+'</div>')}
+  if(info.kind==='buff')return buffPop(info,ctx);
+  pop('<div class="phead"><h3>'+emo(info.emoji)+' '+esc(info.name)+'</h3></div><div class="pdesc">'+kv('Description',md(info.desc.replace(/\?/g,'X')))+'</div>');
+}
+function numPop(kind,n,ctx){
+  var txt=ctx.text,verb=/replenish/.test(txt)?'Replenish':/used|spent/.test(txt)&&kind==='WP'?'WP Used':/heal|revive/.test(txt)?'Healing':/negate|absorb/.test(txt)?'Reduced':kind==='HP'?'Damage':'WP';
+  var info=ctx.tag&&D.reg.tags[ctx.tag];
+  var h='<div class="phead"><h3>'+verb+' Breakdown</h3></div>'+kv('Total',num(n)+' '+kind);
+  if(info)h+=kv('From',emo(info.emoji)+' '+esc(info.name));
+  if(ctx.an.length)h+='<div class="box src">'+kv('Source',who(ctx.an[0]))+'</div>';
+  if(ctx.an.length>1)h+='<div class="box tgt">'+kv('Target',who(ctx.an[ctx.an.length-1]))+'</div>';
+  pop(h);
 }
 function draw(){
   var last=D.turns.length-1,r=D.result||{};
@@ -85,7 +183,18 @@ function draw(){
    (tab==='overview'?overview():logs())+'</div>';
 }
 app.addEventListener('click',function(e){
-  var b=e.target.closest('button');if(!b||!D)return;
+  if(!D)return;
+  var t=e.target.closest('[data-an],[data-bf],[data-tag],[data-num],[data-wpn]');
+  if(t){
+    var ctx=LINES[Number(t.dataset.l)]||{an:[],text:'',tag:''};
+    if(t.dataset.an)animalPop(t.dataset.an);
+    else if(t.dataset.bf)buffPop(D.reg.buffs[t.dataset.bf],ctx);
+    else if(t.dataset.tag)tagPop(t.dataset.tag,ctx);
+    else if(t.dataset.num)numPop(t.dataset.num,t.dataset.n,ctx);
+    else if(t.dataset.wpn){var w=animalOf(t.dataset.wpn).weapon;if(w)weaponPop(w)}
+    return;
+  }
+  var b=e.target.closest('button');if(!b)return;
   if(b.id==='prev'&&page>0)page--;else if(b.id==='next'&&page<D.turns.length-1)page++;
   else if(b.dataset.tab)tab=b.dataset.tab;else if(b.dataset.mode)mode=b.dataset.mode;else if(b.dataset.id)sel=b.dataset.id;else return;
   var y=window.scrollY;draw();window.scrollTo(0,y);

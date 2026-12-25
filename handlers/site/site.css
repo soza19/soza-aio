@@ -179,3 +179,36 @@ footer a{text-decoration:none;color:var(--accent)} footer a:hover{text-decoratio
 .err{max-width:520px;margin:90px auto;text-align:center;padding:0 16px}
 .err h1{font-size:2rem;margin-bottom:10px}
 .err p{color:var(--muted)}
+/* battle log: log lines and popups */
+.panel.logs{border-color:var(--accent);padding:12px 12px}
+.ll{padding:5px 0;font:500 .82rem/1.9 var(--font-mono);overflow-wrap:anywhere}
+.ll.muted,.muted{color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:.3em;padding:0 .45em;margin:0 1px;border:0;border-radius:6px;background:var(--code);color:inherit;font:inherit;line-height:1.55;cursor:pointer;vertical-align:baseline}
+.pill:hover{filter:brightness(1.2)}
+.pill.ally{background:rgba(59,130,246,.28)}
+.pill.foe{background:rgba(220,70,70,.30)}
+.pill.nm{background:transparent;box-shadow:0 0 0 1px var(--line) inset}
+.pill.bf{background:rgba(120,140,190,.25)}
+.pill .emo{width:1.15em;height:1.15em}
+.tagb{border:0;background:none;padding:0;margin:0;color:var(--accent);font:700 .82rem var(--font-mono);cursor:pointer}
+.tagb .emo{width:1.2em;height:1.2em;vertical-align:-.25em}
+.pic[data-an],.gear[data-wpn]{cursor:pointer}
+.popov{position:fixed;inset:0;z-index:50;background:rgba(2,8,20,.62);display:grid;place-items:center;padding:16px;overflow:auto}
+.popov[hidden]{display:none}
+.pop{width:min(380px,100%);background:#0f1d38;color:#e8f0ff;border:3px solid #7db4ff;border-radius:6px;padding:18px 18px 20px;font:500 .95rem/1.45 var(--font-body)}
+.phead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px}
+.pop h3{font:700 1.5rem/1.15 var(--font-body);overflow-wrap:anywhere}
+.popimg{flex:none;width:72px;height:72px;display:grid;place-items:center;font-size:52px;border-radius:8px;background:rgba(125,180,255,.12)}
+.popimg .emo{width:64px;height:64px}
+.pop .kv{margin-top:3px}
+.pop .kv b{font-weight:700}
+.pop .kv code{font-family:var(--font-mono);color:#cfe0ff}
+.pop .ital{font-style:italic;opacity:.85;margin-top:4px}
+.pop .pdesc{margin-top:14px}
+.pop .sub{margin:10px 0 0 4px;padding-left:12px;border-left:3px solid rgba(125,180,255,.4);opacity:.9}
+.pop .stg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin-top:16px}
+.pop .stg i{font-style:normal;font-size:.72rem;opacity:.7;margin-right:3px}
+.pop .stg span{font:700 1.05rem var(--font-body)}
+.pop .box{margin-top:10px;padding:8px 10px;border:1.5px solid;border-radius:6px;background:transparent;color:inherit}
+.pop .box.src{border-color:#3aa65a}.pop .box.tgt{border-color:#e5534b}
+.pop .pill{cursor:default}
