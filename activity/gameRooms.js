@@ -8,7 +8,7 @@
 const crypto = require('crypto');
 const core = require('./gameCore');
 
-const ENGINES = { snakes: require('./snakesMath'), uno: require('./unoMath'), chess: require('./chessMath'), poker: require('./pokerMath') };
+const ENGINES = { snakes: require('./snakesMath'), uno: require('./unoMath'), chess: require('./chessMath'), poker: require('./pokerMath'), monopoly: require('./monopolyMath') };
 
 const MAX_ROOMS_PER_LOBBY = 8;
 const MAX_ROOMS_TOTAL = 300;
@@ -97,6 +97,7 @@ function mount(api, ctx, engines = ENGINES) {
             return core.leave(engine, room, req.user.id, now).empty ? { empty: true } : { left: true };
         });
         action('color', (room, req, now) => core.setColor(engine, room, req.user.id, clip(req.body?.color, 4), now));
+        action('opts', (room, req, now) => core.setOpts(engine, room, req.user.id, req.body?.opts, now));
         action('start', (room, req, now) => core.start(engine, room, req.user.id, now));
         action('act', (room, req, now) => core.act(engine, room, req.user.id, { ...(req.body?.action || {}) }, now));
         action('rematch', (room, req, now) => core.rematch(engine, room, req.user.id, now));

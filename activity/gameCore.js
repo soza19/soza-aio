@@ -60,6 +60,16 @@ function makeCtx(engine) {
     return ctx;
 }
 
+function setOpts(engine, room, userId, opts, now) {
+    if (!engine.setOpts) return { error: 'This game has no options.' };
+    if (room.hostId !== userId) return { error: 'Only the host can change the settings.' };
+    if (room.status !== 'waiting') return { error: 'The game already started.' };
+    const out = engine.setOpts(room, opts || {});
+    if (out?.error) return out;
+    stamp(room, now);
+    return { ok: true };
+}
+
 function start(engine, room, userId, now) {
     if (room.hostId !== userId) return { error: 'Only the host can start the game.' };
     if (room.status !== 'waiting') return { error: 'The game already started.' };
@@ -128,9 +138,9 @@ function view(engine, room, userId, now) {
         ttl: room.deadline ? Math.max(0, room.deadline - now) : 0, winner: room.winner,
         players: room.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, color: p.color, left: p.left, host: p.id === room.hostId })),
         you: { id: userId, color: mine?.color || null, host: room.hostId === userId, playing: !!mine },
-        min: engine.meta.min, max: engine.meta.max, colors: engine.meta.colors,
+        min: engine.meta.min, max: engine.meta.max, colors: engine.meta.colors, opts: room.opts || null,
         state: engine.view(room, userId)
     };
 }
 
-module.exports = { createRoom, join, setColor, start, act, tick, leave, rematch, view, playerById, active };
+module.exports = { createRoom, join, setColor, setOpts, start, act, tick, leave, rematch, view, playerById, active };
