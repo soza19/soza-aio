@@ -13,6 +13,8 @@ const CARD_H = 292;
 const GAP = 12;
 const PAD = 14;
 // Warna bingkai sama dengan emoji weapon per rarity
+/* Abu-abu yang sama dengan gambar battle (battleImage.js) */
+const BG = '#252429';
 const RANK_COLOR = { common: '#c85857', uncommon: '#3eb2c7', rare: '#f2bc47', epic: '#5372ff', mythical: '#ac68ff', legendary: '#ffec47', fabled: '#88deff' };
 
 const fmt = (n) => Math.max(0, Math.round(Number(n) || 0)).toLocaleString('en-US');
@@ -73,6 +75,8 @@ async function renderBossCards(animals) {
     const canvas = createCanvas(W * SCALE, H * SCALE);
     const ctx = canvas.getContext('2d');
     ctx.scale(SCALE, SCALE);
+    ctx.fillStyle = BG;
+    ctx.fillRect(0, 0, W, H);
 
     animals.forEach((a, i) => {
         const x = PAD + i * (CARD_W + GAP);
@@ -84,10 +88,7 @@ async function renderBossCards(animals) {
         const color = RANK_COLOR[a.animal.rank] || '#60a5fa';
 
         // kartu
-        const bg = ctx.createLinearGradient(x, y, x, y + CARD_H);
-        bg.addColorStop(0, '#16394f');
-        bg.addColorStop(1, '#0c2230');
-        ctx.fillStyle = bg;
+        ctx.fillStyle = BG;
         ctx.fillRect(x, y, CARD_W, CARD_H);
         drawFrame(ctx, x, y, CARD_W, CARD_H, color, frames.get(a.animal.rank));
 
@@ -167,6 +168,8 @@ async function renderBossAnimal(a) {
     const canvas = createCanvas(W * SCALE, H * SCALE);
     const ctx = canvas.getContext('2d');
     ctx.scale(SCALE, SCALE);
+    ctx.fillStyle = BG;
+    ctx.fillRect(0, 0, W, H);
     drawEmoji(ctx, key, img, W / 2 - 34, 6, 68);
     const hp = Math.max(0, Math.ceil(a.stats.hp[0]));
     const hpMax = Math.ceil(a.stats.hp[1] + a.stats.hp[3]);

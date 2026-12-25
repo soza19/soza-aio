@@ -58,7 +58,7 @@ function noteLinks(doc, userIds) {
 }
 
 /* Isi pesan boss: { components, files, flags }. */
-async function render(doc, { inactive = false, gone = false } = {}) {
+async function render(doc, { inactive = false, gone = false, locked = false } = {}) {
     const active = doc.status === 'active' && doc.endsAt.getTime() > Date.now();
     const animals = bossService.buildAnimals(doc);
     const defeated = await bossService.defeatedCount(doc.guildId);
@@ -75,7 +75,8 @@ async function render(doc, { inactive = false, gone = false } = {}) {
     }
 
     const won = doc.status === 'defeated';
-    // gone = boss sudah dikalahkan lalu dilihat lagi lewat sboss: judul "no longer available", abu-abu
+    // gone = ada yang menekan Fight padahal boss sudah dikalahkan: judul "no longer available", abu-abu, semua tombol mati
+    // locked = boss sudah dikalahkan lalu dilihat lagi lewat sboss: tampilan "Defeated" biasa, tapi semua tombol mati
     const title = active ? 'A Guild Boss Appeared!' : (won ? (gone ? 'This boss is no longer available!' : 'Guild Boss Defeated!') : 'Guild Boss Ran Away!');
     const titleEmoji = won ? (gone ? '' : emojis.bossVictory()) : (active ? emojis.bossShock() : emojis.bossRan());
     const top = bossService.topDamage(doc, 10);
@@ -105,10 +106,10 @@ async function render(doc, { inactive = false, gone = false } = {}) {
     const footer = `-# ${emojis.bossTime()} ${active ? `runs away <t:${endUnix}:R>` : (won ? `defeated <t:${Math.floor(new Date(doc.updatedAt || Date.now()).getTime() / 1000)}:R>` : `expired <t:${endUnix}:R>`)}   ${emojis.bossFighters()} **${doc.fighters.length}** fighters   ${emojis.bossDefeated()} **${defeated}** defeated`;
 
     // Boss kabur / sudah tidak tersedia / lewat 10 menit: warna abu-abu dan SEMUA tombol mati
-    const off = inactive || gone || (!active && !won);
+    const off = inactive || gone || locked || (!active && !won);
     const container = {
         type: 17,
-        accent_color: off ? GREY : (won ? 0x00ff00 : COLOR),
+        accent_color: (off && !(locked && won && !gone && !inactive)) ? GREY : (won ? 0x00ff00 : COLOR),
         components: [
             {
                 type: 9,
@@ -138,9 +139,9 @@ async function render(doc, { inactive = false, gone = false } = {}) {
 
 const isStale = (message) => !!message && Date.now() - message.createdTimestamp >= INACTIVE_MS;
 
-async function refreshMessage(message, doc) {
+async function refreshMessage(message, doc, opts = {}) {
     if (!message) return;
-    const payload = await render(doc, { inactive: isStale(message) });
+    const payload = await render(doc, { inactive: isStale(message), ...opts });
     await message.edit({ ...payload, attachments: [] }).catch((error) => console.error('[BOSS] Could not update boss message:', error.message));
 }
 
@@ -188,14 +189,14 @@ async function announce(channel, guildId) {
 }
 
 /* sboss: tampilkan boss terakhir server ini. Boss baru muncul lewat sboss hanya kalau belum pernah ada boss atau boss terakhir sudah dikalahkan 5+ menit lalu; kalau boss kabur, boss baru hanya muncul sendiri saat battle (jeda 1 jam).
-   Aktif = tampil normal; kabur = "Guild Boss Ran Away!"; sudah dikalahkan = "This boss is no longer available!". */
+   Aktif = tampil normal; kabur = "Guild Boss Ran Away!"; sudah dikalahkan = tampilan "Guild Boss Defeated!" dengan semua tombol mati. ("No longer available" hanya muncul kalau ada yang menekan Fight pada boss yang sudah dikalahkan.) */
 async function present(channel, guildId) {
     let doc = await bossService.latestBoss(guildId);
     // sboss memunculkan boss baru hanya kalau server belum pernah punya boss, atau boss terakhir sudah dikalahkan 5+ menit lalu.
     const first = !doc || bossService.canSummonAfterDefeat(doc);
     if (first) doc = await bossService.currentBoss(guildId);
     if (!doc) return null;
-    const sent = await channel.send(await render(doc, { gone: doc.status === 'defeated' }));
+    const sent = await channel.send(await render(doc, { locked: doc.status === 'defeated' }));
     if (!sent) return null;
     if (first) await track(channel, sent, doc);
     else if (doc.status === 'active') scheduleInactive(sent, doc._id);
@@ -332,7 +333,7 @@ async function startFight(interaction, bossId, { confirmed = false, messageId = 
 
     const doc = await GuildBoss.findById(bossId);
     if (!doc || doc.status !== 'active' || doc.endsAt.getTime() <= Date.now()) {
-        if (doc) await refreshMessage(bossMessage, doc);
+        if (doc) await refreshMessage(bossMessage, doc, { gone: doc.status === 'defeated' });
         return ephemeral('🚫 | This boss is no longer here! Use `' + cfg.PREFIX + 'boss` to see the next one.');
     }
     if (running.has(userId)) return ephemeral('🚫 | You are already fighting the boss!');
