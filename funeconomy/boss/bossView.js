@@ -293,8 +293,9 @@ async function showLeaderboard(interaction, bossId, pageIndex = 0, update = fals
     const rows = all.slice(page * LB_PER_PAGE, (page + 1) * LB_PER_PAGE);
     const width = Math.max(6, ...rows.map((e) => fmt(e.damage).length));
     const head = ['Rank', 'Damage', 'Username'].map((h) => `__**\`${h}\`**__`).join(' ');
+    const notes = noteLinks(doc, rows.map((e) => e.userId));
     const body = rows.length
-        ? rows.map((e, k) => `**\`${String(page * LB_PER_PAGE + k + 1).padEnd(4)}\`** \`${fmt(e.damage).padStart(width)}\` <@${e.userId}>`).join('\n')
+        ? rows.map((e, k) => `**\`${String(page * LB_PER_PAGE + k + 1).padEnd(4)}\`** \`${fmt(e.damage).padStart(width)}\` <@${e.userId}>${notes.get(e.userId) || ''}`).join('\n')
         : 'No damage dealt yet...';
     const icon = interaction.client?.user?.displayAvatarURL?.({ extension: 'png', size: 64 });
     // Embed biasa (judul kecil dengan ikon di atas, seperti "goes into battle!"), waktu di footer.
