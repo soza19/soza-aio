@@ -188,12 +188,12 @@ async function announce(channel, guildId) {
     return sent;
 }
 
-/* sboss: tampilkan boss terakhir server ini. Boss baru muncul lewat sboss hanya kalau belum pernah ada boss atau boss terakhir sudah dikalahkan 5+ menit lalu; kalau boss kabur, boss baru hanya muncul sendiri saat battle (jeda 1 jam).
+/* sboss: tampilkan boss terakhir server ini. Boss baru muncul lewat sboss hanya kalau server belum pernah punya boss; setelah dikalahkan atau kabur, boss baru hanya muncul sendiri saat battle (jeda 5 menit setelah dikalahkan) (jeda 1 jam).
    Aktif = tampil normal; kabur = "Guild Boss Ran Away!"; sudah dikalahkan = tampilan "Guild Boss Defeated!" dengan semua tombol mati. ("No longer available" hanya muncul kalau ada yang menekan Fight pada boss yang sudah dikalahkan.) */
 async function present(channel, guildId) {
     let doc = await bossService.latestBoss(guildId);
-    // sboss memunculkan boss baru hanya kalau server belum pernah punya boss, atau boss terakhir sudah dikalahkan 5+ menit lalu.
-    const first = !doc || bossService.canSummonAfterDefeat(doc);
+    // sboss memunculkan boss baru hanya kalau server belum pernah punya boss. Setelah boss dikalahkan, boss baru muncul lewat battle (jeda 5 menit + peluang), bukan lewat sboss.
+    const first = !doc;
     if (first) doc = await bossService.currentBoss(guildId);
     if (!doc) return null;
     const sent = await channel.send(await render(doc, { locked: doc.status === 'defeated' }));
