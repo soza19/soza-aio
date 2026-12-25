@@ -64,7 +64,7 @@ function registry() {
                 const C = require(path.join(folder, file));
                 const inst = make(C);
                 const src = fs.readFileSync(path.join(folder, file), 'utf8');
-                const info = { kind, cls: C.name, name: String(inst.name || C.name), emoji: String(inst.emoji || inst.defaultEmoji || (inst.emojis && inst.emojis[0]) || ''), desc: String(inst.statDesc || ''), debuff: !!inst.debuff };
+                const info = { kind, cls: C.name, name: String(inst.name || C.name), emoji: String(inst.emoji || inst.defaultEmoji || (inst.emojis && inst.emojis[0]) || ''), desc: String(inst.statDesc || ''), debuff: !!inst.debuff, gid: inst.id ?? null };
                 for (const m of src.matchAll(/[`'"]\s*\[([A-Z][A-Z0-9]*\+*)\]/g)) if (!reg.tags[m[1]]) reg.tags[m[1]] = info;
                 if (kind === 'buff') reg.buffs[info.name.toLowerCase()] = info;
             } catch { /* file ini dilewati */ }
@@ -108,8 +108,19 @@ function usedRegistry(turns) {
     const reg = registry();
     const text = turns.flatMap((t) => t.lines).join('\n');
     const out = { tags: {}, buffs: {} };
-    for (const m of text.matchAll(/\[([A-Z][A-Z0-9]*\+*)\]/g)) if (reg.tags[m[1]]) out.tags[m[1]] = reg.tags[m[1]];
-    for (const [key, info] of Object.entries(reg.buffs)) if (new RegExp(`\\b${key.replace(/[+]/g, '\\+')}\\b`, 'i').test(text)) out.buffs[key] = info;
+    /* Emoji kustom dicari saat ini (bukan saat registry dibuat), supaya sama dengan yang dipakai di Discord */
+    const live = (info) => {
+        let e = null;
+        try {
+            const ce = require('../customEmoji.js');
+            if (info.kind === 'weapon') e = ce.gear('w', info.cls, info.gid);
+            else if (info.kind === 'passive') e = ce.gear('p', info.cls, info.gid);
+            else if (info.kind === 'buff') e = ce.buff(info.gid);
+        } catch { /* pakai emoji bawaan */ }
+        return e ? { ...info, emoji: String(e) } : info;
+    };
+    for (const m of text.matchAll(/\[([A-Z][A-Z0-9]*\+*)\]/g)) if (reg.tags[m[1]]) out.tags[m[1]] = live(reg.tags[m[1]]);
+    for (const [key, info] of Object.entries(reg.buffs)) if (new RegExp(`\\b${key.replace(/[+]/g, '\\+')}\\b`, 'i').test(text)) out.buffs[key] = live(info);
     return out;
 }
 
