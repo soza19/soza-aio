@@ -96,6 +96,14 @@ function parseLine(line) {
 const blank = () => ({ dmg: 0, heal: 0, repl: 0, wp: 0, list: [] });
 
 /* Hanya tag dan nama buff yang benar-benar muncul di log ini yang dikirim ke halaman web. */
+/* Emoji statistik (HP, WP, STR, MAG, PR, MR) untuk kartu hewan di website. */
+function statEmojis() {
+    try {
+        const W = WeaponInterface;
+        return { hp: W.hpEmoji, wp: W.wpEmoji, str: W.strEmoji, mag: W.magEmoji, pr: W.prEmoji, mr: W.mrEmoji };
+    } catch (e) { return {}; }
+}
+
 function usedRegistry(turns) {
     const reg = registry();
     const text = turns.flatMap((t) => t.lines).join('\n');
@@ -164,7 +172,7 @@ function build(event, initial, meta = {}) {
         title: meta.title || 'Battle',
         player: { name: meta.playerTeam || `${event.playerName}'s Team`, animals: P.map(animalInfo) },
         enemy: { name: meta.enemyTeam || 'Boss Team', animals: E.map(animalInfo) },
-        turns, ov, reg: usedRegistry(turns),
+        turns, ov, reg: usedRegistry(turns), st: statEmojis(),
         result: { outcome: event.endResult.outcome, text: event.endResult.text, damage: meta.damage ?? null },
         at: Date.now()
     };
