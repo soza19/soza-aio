@@ -3,7 +3,10 @@
  * begin() dipanggil SEBELUM simulateBattle, build() sesudahnya. Hasilnya JSON kecil yang disimpan di database.
  */
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const WeaponInterface = require('./WeaponInterface');
+const { RANKS } = require('../zoo/data');
 
 const MAX_LINES = 60;
 const round = (n) => Math.max(0, Math.round(Number(n) || 0));
@@ -19,16 +22,55 @@ function begin(event) {
     return { player: states(event.player.team), enemy: states(event.enemy.team) };
 }
 
+/* Kartu info senjata, dipakai popup di halaman web. */
+function weaponInfo(w) {
+    if (!w) return null;
+    const plain = (t) => String(t || '');
+    return {
+        cls: w.constructor.name, name: plain(w.fullName || w.name), icon: `${w.rank?.emoji || ''}${w.emoji || ''}`, emoji: plain(w.emoji),
+        id: plain(w.uwid || ''), rank: plain(w.rank?.name), rankEmoji: plain(w.rank?.emoji), q: w.avgQuality, wear: plain(w.wearName),
+        kills: w.hasTakedownTracker ? Number(w.kills) || 0 : null, mana: Math.ceil(w.manaCost || 0), desc: plain(w.desc),
+        passives: (w.passives || []).map((p) => ({ cls: p.constructor.name, name: plain(p.name), emoji: plain(p.emoji), desc: plain(p.desc) })),
+        buffs: (w.buffs || []).map((b) => ({ cls: b.constructor.name, name: plain(b.name), emoji: plain(b.emoji), desc: plain(b.desc) }))
+    };
+}
+
 function animalInfo(a) {
     const s = a.stats;
+    const an = a.animal || {};
+    const rk = RANKS[an.rank] || {};
     const w = a.weapon;
     return {
-        name: clean(a.nickname), emoji: a.animal?.value || '', rank: a.animal?.rank || '', lvl: s.lvl,
+        name: a.nickname, key: an.name || '', emoji: an.value || '', rank: an.rank || '', rankEmoji: rk.emoji || '', lvl: s.lvl,
+        desc: an.desc || '', points: rk.points ?? null, price: rk.price ?? null, essence: rk.essence ?? null, alias: (an.alias || []).join(', '),
+        base: [an.hpr, an.attr, an.prr, an.wpr, an.magr, an.mrr],
         hp: round(s.hp[1] + s.hp[3]), wp: round(s.wp[1] + s.wp[3]),
         str: round(s.att[0] + s.att[1]), mag: round(s.mag[0] + s.mag[1]),
         pr: WeaponInterface.resToPrettyPercent(s.pr), mr: WeaponInterface.resToPrettyPercent(s.mr),
-        weapon: w ? { icon: `${w.rank?.emoji || ''}${w.emoji || ''}`, passives: (w.passives || []).map((p) => p.emoji).join(''), q: w.avgQuality, name: w.fullName || w.name || '' } : null
+        weapon: weaponInfo(w)
     };
+}
+
+/* Daftar tag log ([PDAG], [TETHER], ...) -> senjata / pasif / buff yang memakainya. Dibuat sekali dari folder senjata, passive, dan buff. */
+let REGISTRY = null;
+function registry() {
+    if (REGISTRY) return REGISTRY;
+    const reg = { tags: {}, buffs: {} };
+    const kinds = [['weapon', 'weapons', (C) => new C(null, null, true)], ['passive', 'passives', (C) => new C(null, true)], ['buff', 'buffs', (C) => new C(null, null, 0, true)]];
+    for (const [kind, dir, make] of kinds) {
+        const folder = path.join(__dirname, dir);
+        for (const file of fs.readdirSync(folder).filter((f) => f.endsWith('.js'))) {
+            try {
+                const C = require(path.join(folder, file));
+                const inst = make(C);
+                const src = fs.readFileSync(path.join(folder, file), 'utf8');
+                const info = { kind, cls: C.name, name: String(inst.name || C.name), emoji: String(inst.emoji || inst.defaultEmoji || (inst.emojis && inst.emojis[0]) || ''), desc: String(inst.statDesc || ''), debuff: !!inst.debuff };
+                for (const m of src.matchAll(/[`'"]\s*\[([A-Z][A-Z0-9]*\+*)\]/g)) if (!reg.tags[m[1]]) reg.tags[m[1]] = info;
+                if (kind === 'buff') reg.buffs[info.name.toLowerCase()] = info;
+            } catch { /* file ini dilewati */ }
+        }
+    }
+    return (REGISTRY = reg);
 }
 
 /* Satu baris log -> kejadian { k: dmg|heal|repl|wp, a: pelaku, b: sasaran, n } (nama hewan, belum jadi id) */
@@ -53,6 +95,16 @@ function parseLine(line) {
 
 const blank = () => ({ dmg: 0, heal: 0, repl: 0, wp: 0, list: [] });
 
+/* Hanya tag dan nama buff yang benar-benar muncul di log ini yang dikirim ke halaman web. */
+function usedRegistry(turns) {
+    const reg = registry();
+    const text = turns.flatMap((t) => t.lines).join('\n');
+    const out = { tags: {}, buffs: {} };
+    for (const m of text.matchAll(/\[([A-Z][A-Z0-9]*\+*)\]/g)) if (reg.tags[m[1]]) out.tags[m[1]] = reg.tags[m[1]];
+    for (const [key, info] of Object.entries(reg.buffs)) if (new RegExp(`\\b${key.replace(/[+]/g, '\\+')}\\b`, 'i').test(text)) out.buffs[key] = info;
+    return out;
+}
+
 function build(event, initial, meta = {}) {
     const P = event.player.team;
     const E = event.enemy.team;
@@ -64,7 +116,7 @@ function build(event, initial, meta = {}) {
     const turns = [{ player: initial.player, enemy: initial.enemy, lines: [] }];
     for (const log of event.logs) {
         const side = (key) => log[key].map((x) => [round(x.hp[0]), round(x.wp[0]), (x.buffs || []).map((b) => b.emoji).filter(Boolean)]);
-        turns.push({ player: side('player'), enemy: side('enemy'), lines: (log.battleLogs || []).slice(0, MAX_LINES).map(clean) });
+        turns.push({ player: side('player'), enemy: side('enemy'), lines: (log.battleLogs || []).slice(0, MAX_LINES) });
     }
 
     // Ringkasan per hewan: diterima (recv) dan diberikan (given), dengan rincian per lawan/sekutu.
@@ -112,7 +164,7 @@ function build(event, initial, meta = {}) {
         title: meta.title || 'Battle',
         player: { name: meta.playerTeam || `${event.playerName}'s Team`, animals: P.map(animalInfo) },
         enemy: { name: meta.enemyTeam || 'Boss Team', animals: E.map(animalInfo) },
-        turns, ov,
+        turns, ov, reg: usedRegistry(turns),
         result: { outcome: event.endResult.outcome, text: event.endResult.text, damage: meta.damage ?? null },
         at: Date.now()
     };
