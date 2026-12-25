@@ -810,7 +810,7 @@ async function boot() {
   if (!S.guildId && !S.instanceId) return fatal('Cannot start', 'Close and reopen the activity.');
 
   const hubInfo = async () => {
-    const [st, lob] = await Promise.all([api('/state').catch(() => null), Promise.all([api('/ludo/lobby'), api('/g/snakes/lobby'), api('/g/uno/lobby'), api('/g/chess/lobby'), api('/g/poker/lobby')]).then((a) => ({ rooms: a.flatMap((x) => x.rooms) })).catch(() => null)]);
+    const [st, lob] = await Promise.all([api('/state').catch(() => null), Promise.all([api('/ludo/lobby'), api('/g/snakes/lobby'), api('/g/uno/lobby'), api('/g/chess/lobby'), api('/g/poker/lobby'), api('/g/monopoly/lobby')]).then((a) => ({ rooms: a.flatMap((x) => x.rooms) })).catch(() => null)]);
     return {
       music: st ? { listeners: (st.listeners || []).length, title: st.current?.title || '', active: !!(st.connected && st.current) } : null,
       ludo: lob ? { r: lob.rooms.filter((x) => x.status === 'waiting').length, p: lob.rooms.filter((x) => x.status === 'playing').reduce((a, x) => a + x.players.length, 0) } : null

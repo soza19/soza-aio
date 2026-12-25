@@ -67,6 +67,8 @@ const FR = {
   moved: '{n} a avancé', captured: '{n} est renvoyé à la maison', sixes: 'Trois 6 de suite — tour perdu', nomove: 'Aucun coup possible', loading: 'Chargement…',
   changeColor: 'Touche un siège vide pour changer de couleur', roomGone: "Ce salon n'existe plus.", host: 'Hôte', turnN: 'Tour {n}', menu: 'Menu', cc: { w: 'Blancs', k: 'Noirs', r: 'Rouge', g: 'Vert', y: 'Jaune', b: 'Bleu', p: 'Violet', o: 'Orange' }
 };
+import { MONO } from './i18nmono.js';
+Object.assign(EN, MONO.en); Object.assign(ID, MONO.id); Object.assign(ES, MONO.es); Object.assign(PT, MONO.pt); Object.assign(FR, MONO.fr);
 const TABLE = { en: EN, id: ID, es: ES, pt: PT, fr: FR };
 
 let lang = 'en';

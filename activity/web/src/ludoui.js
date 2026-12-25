@@ -5,6 +5,7 @@ import { snakesDraw, snakesReset } from './snakesui.js';
 import { unoDraw, unoReset } from './unoui.js';
 import { chessDraw, chessReset } from './chessui.js';
 import { pokerDraw, pokerReset } from './pokerui.js';
+import { monopolyDraw, monopolyReset } from './monopolyui.js';
 import { t, getLang, setLang, onLang, LANGS } from './i18n.js';
 
 const h = (tag, props = {}, ...kids) => {
@@ -58,13 +59,14 @@ function pawnXY(color, p, i) {
 }
 
 const GAMES = [
-  { id: 'ludo', ready: true }, { id: 'snakes', ready: true }, { id: 'uno', ready: true }, { id: 'chess', ready: true }, { id: 'poker', ready: true }
+  { id: 'ludo', ready: true }, { id: 'snakes', ready: true }, { id: 'uno', ready: true }, { id: 'chess', ready: true }, { id: 'poker', ready: true }, { id: 'monopoly', ready: true }
 ];
 const GAME_ICON = {
   ludo: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2" fill="#e8323c"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#2fae45"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#1f7fe3"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#f8c21b"/></svg>',
   snakes: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-width="2.4"><path d="M5 21V6M11 21V6M5 9h6M5 14h6M5 19h6" stroke="#b8793a"/><path d="M15 20c5 0 5-5 2-6s-3-3 1-4" stroke="#2fae45" stroke-width="3"/></svg>',
   uno: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3" fill="#e8323c" stroke="#fff" stroke-width="1.5"/><ellipse cx="12" cy="12" rx="4" ry="6" fill="#fff" transform="rotate(30 12 12)"/></svg>',
   chess: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3a3 3 0 0 1 1.7 5.5C15.5 10 16 12 16 14h2v3H6v-3h2c0-2 .5-4 2.3-5.5A3 3 0 0 1 12 3z"/><rect x="5" y="18" width="14" height="3" rx="1"/></svg>',
+  monopoly: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z" fill="#e8323c" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><rect x="10" y="13" width="4" height="7" fill="#fff"/></svg>',
   poker: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="13" height="18" rx="2.5" fill="#fff"/><path d="M10.5 8c2 2 3 3 3 4.5a1.8 1.8 0 0 1-3 1.2 1.8 1.8 0 0 1-3-1.2c0-1.5 1-2.5 3-4.5z" fill="#222"/></svg>'
 };
 const ICON = {
@@ -245,7 +247,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
     } catch (e) { toast(e.message); toLobby(); }
   }
   function toLobby() {
-    clearTimeout(L.stepT); snakesReset(); unoReset(); chessReset(); pokerReset(); L.hear = false; L.lastN = -1; L.holdTap = 0; L.prevStatus = null; L.prevTurn = null;
+    clearTimeout(L.stepT); snakesReset(); unoReset(); chessReset(); pokerReset(); monopolyReset(); L.hear = false; L.lastN = -1; L.holdTap = 0; L.prevStatus = null; L.prevTurn = null;
     L.screen = 'lobby'; L.id = null; L.room = null; L.rev = -1; L.built = false; L.tkEls = {}; L.disp = {};
     drawLobby();
     pollLobby(true);
@@ -292,7 +294,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
     L.room = v; L.rev = v.rev;
     L.screen = 'room';
     if (first || L.gen === 0 || L.polling !== L.id) { L.polling = L.id; pollRoom(); }
-    if (v.status === 'waiting') { L.hear = false; L.lastN = -1; L.holdTap = 0; L.built = false; clearTimeout(L.stepT); snakesReset(); unoReset(); chessReset(); pokerReset(); L.tkEls = {}; L.disp = {}; drawWaiting(); }
+    if (v.status === 'waiting') { L.hear = false; L.lastN = -1; L.holdTap = 0; L.built = false; clearTimeout(L.stepT); snakesReset(); unoReset(); chessReset(); pokerReset(); monopolyReset(); L.tkEls = {}; L.disp = {}; drawWaiting(); }
     else if (L.game === 'ludo') drawBoard();
     else drawGame();
   }
@@ -315,8 +317,10 @@ export function createLudo({ api, toast, sdk, onExit }) {
       h('div', { class: 'lm' }, h('b', {}, r.name), h('div', { class: 'ldots' }, Array.from({ length: r.max }, (_, i) => h('i', { style: `background:${r.players[i] ? (CSS[r.players[i].color] || '#6a5de0') : '#d9ccaa'}` })), h('span', {}, `${n}/${r.max} · ${r.host}`))), btn);
   }
   function gameTabs() {
-    return h('div', { class: 'lgtabs' }, GAMES.map((g) => h('button', { class: `lgt${g.id === L.game ? ' sel' : ''}${g.ready ? '' : ' dis'}`, disabled: !g.ready, onclick: () => switchGame(g.id) },
+    const row = h('div', { class: 'lgtabs' }, GAMES.map((g) => h('button', { class: `lgt${g.id === L.game ? ' sel' : ''}${g.ready ? '' : ' dis'}`, disabled: !g.ready, onclick: () => switchGame(g.id) },
       h('span', { class: 'lgi', html: GAME_ICON[g.id] }), h('b', {}, t('g_' + g.id)), !g.ready && h('small', {}, t('soon')))));
+    requestAnimationFrame(() => { try { const sel = row.querySelector('.sel'); if (sel && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, sel.offsetLeft - (row.clientWidth - sel.offsetWidth) / 2); } catch { /* abaikan */ } });
+    return row;
   }
   function switchGame(id) {
     if (id === L.game) return;
@@ -364,6 +368,9 @@ export function createLudo({ api, toast, sdk, onExit }) {
       h('div', { class: 'ltitle2 ltext' }, t('waitingRoom'), h('small', {}, t('playersCount', { n, m: v.max }))),
       h('div', { class: 'lseats' }, seats),
       h('div', { class: 'lpanel' }, h('button', { class: 'lbtn blue', onclick: () => { try { sdk?.commands?.openInviteDialog?.(); } catch { /* tidak didukung */ } } }, t('invite'))),
+      L.game === 'monopoly' && h('div', { class: 'lcard mcashopt' }, h('b', {}, t('mStartCash')),
+        h('div', { class: 'mcashchips' }, [1500, 3000, 7500, 15000, 30000, 150000].map((c0) => h('button', { class: `mcashchip${(v.opts?.cash || 1500) === c0 ? ' on' : ''}`, disabled: !you.host, onclick: () => act('opts', { opts: { cash: c0 } }) }, `$${c0.toLocaleString('en-US')}`))),
+        h('small', {}, t('mStartNote'))),
       h('div', { class: 'lcard lrules' }, h('b', {}, t('rules')), h('div', {}, '• ', t(L.game === 'ludo' ? 'rule1' : `r_${L.game}_1`), h('br'), '• ', t(L.game === 'ludo' ? 'rule2' : `r_${L.game}_2`), h('br'), '• ', t(L.game === 'ludo' ? 'rule3' : `r_${L.game}_3`))),
       you.playing && h('div', { class: 'lhint ltext' }, n < (v.min || 2) ? t('needTwo', { n: v.min || 2 }) : t('changeColor')),
       h('div', { class: 'lactions' }, you.playing && h('button', { class: 'lbtn red', onclick: () => act('leave') }, t('leave')), act1));
@@ -573,7 +580,7 @@ export function createLudo({ api, toast, sdk, onExit }) {
   }
 
   function drawGame() {
-    ({ uno: unoDraw, chess: chessDraw, poker: pokerDraw }[L.game] || snakesDraw)({ h, put, head, backBtn, soundBtn, globeBtn, avatar, t, play, me, act, confirmLeave, winOverlay, toLobby, L, CSS, diceEl, pawnSvg, isMuted }, L.room);
+    ({ uno: unoDraw, chess: chessDraw, poker: pokerDraw, monopoly: monopolyDraw }[L.game] || snakesDraw)({ h, put, head, backBtn, soundBtn, globeBtn, avatar, t, play, me, act, confirmLeave, winOverlay, toLobby, L, CSS, diceEl, pawnSvg, isMuted }, L.room);
     fitDesktop();
   }
 
