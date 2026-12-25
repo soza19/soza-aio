@@ -23,11 +23,16 @@ function begin(event) {
 }
 
 /* Kartu info senjata, dipakai popup di halaman web. */
+/* Ikon senjata tanpa bingkai (sama dengan gambar battle di Discord) */
+function rawIcon(w) {
+    try { return require('./battleImage').weaponRawIcon(w) || w.emoji || ''; } catch { return w.emoji || ''; }
+}
+
 function weaponInfo(w) {
     if (!w) return null;
     const plain = (t) => String(t || '');
     return {
-        cls: w.constructor.name, name: plain(w.fullName || w.name), icon: `${w.rank?.emoji || ''}${w.emoji || ''}`, emoji: plain(w.emoji),
+        cls: w.constructor.name, raw: plain(rawIcon(w)), name: plain(w.fullName || w.name), icon: `${w.rank?.emoji || ''}${w.emoji || ''}`, emoji: plain(w.emoji),
         id: plain(w.uwid || ''), rank: plain(w.rank?.name), rankEmoji: plain(w.rank?.emoji), q: w.avgQuality, wear: plain(w.wearName),
         kills: w.hasTakedownTracker ? Number(w.kills) || 0 : null, mana: Math.ceil(w.manaCost || 0), desc: plain(w.desc),
         passives: (w.passives || []).map((p) => ({ cls: p.constructor.name, name: plain(p.name), emoji: plain(p.emoji), desc: plain(p.desc) })),
@@ -41,7 +46,7 @@ function animalInfo(a) {
     const rk = RANKS[an.rank] || {};
     const w = a.weapon;
     return {
-        name: a.nickname, key: an.name || '', emoji: an.value || '', rank: an.rank || '', rankEmoji: rk.emoji || '', lvl: s.lvl,
+        name: a.nickname, key: an.name || '', emoji: an.value || '', uni: an.uni || '', rank: an.rank || '', rankEmoji: rk.emoji || '', lvl: s.lvl,
         desc: an.desc || '', points: rk.points ?? null, price: rk.price ?? null, essence: rk.essence ?? null, alias: (an.alias || []).join(', '),
         base: [an.hpr, an.attr, an.prr, an.wpr, an.magr, an.mrr],
         hp: round(s.hp[1] + s.hp[3]), wp: round(s.wp[1] + s.wp[3]),

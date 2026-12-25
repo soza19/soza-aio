@@ -171,10 +171,13 @@ const MIN_ROWS = 3;
  * Tim pemain di kiri, tim musuh di kanan (cermin), latar abu-abu. Return Buffer PNG.
  */
 async function renderBattleImage(playerTeam, enemyTeam) {
+    return renderDescribed(playerTeam.map(describe), enemyTeam.map(describe));
+}
+
+/** Sama seperti renderBattleImage, tapi dari data yang sudah diringkas (bentuk describe()); dipakai website untuk log battle. */
+async function renderDescribed(left, right) {
     ensureFont();
     const { createCanvas } = canvasLib();
-    const left = playerTeam.map(describe);
-    const right = enemyTeam.map(describe);
     const rows = Math.max(left.length, right.length, MIN_ROWS); // seperti OwO: selalu 3 baris, slot yang tidak terisi digambar kosong
     const H = TOP + rows * ROW_H - 1;
 
@@ -303,4 +306,4 @@ async function renderBattleImage(playerTeam, enemyTeam) {
     return canvas.toBuffer('image/png');
 }
 
-module.exports = { renderBattleImage, twemojiCode, describe, loadEmoji, drawEmoji, ensureFont, font, canvasLib, _setEmojiLoader: (fn) => { emojiLoader = fn; emojiCache.clear(); } };
+module.exports = { renderBattleImage, renderDescribed, weaponRawIcon, twemojiCode, describe, loadEmoji, drawEmoji, ensureFont, font, canvasLib, _setEmojiLoader: (fn) => { emojiLoader = fn; emojiCache.clear(); } };
