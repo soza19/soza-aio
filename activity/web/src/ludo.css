@@ -302,6 +302,12 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 .csq.sel::before { content: ''; position: absolute; inset: 0; background: rgba(60, 200, 90, 0.6); }
 .csq.chk { box-shadow: inset 0 0 0 100px rgba(230, 40, 50, 0.45); }
 .csq .cp { position: relative; width: 98%; height: 98%; z-index: 1; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.35)); }
+.csq .cp.cfall, .csq .cp.cfell { transform-origin: 50% 94%; z-index: 5; }
+.csq .cp.cfall { animation: cfall 1.3s ease-in 0.65s both; }
+.csq .cp.cfell { transform: rotate(calc(var(--dir, 1) * 90deg)) translateX(calc(var(--dir, 1) * 4%)); }
+.csq .cp.cshock { z-index: 6; animation: cshock 0.7s ease-out 0.45s both; }
+@keyframes cshock { 0% { transform: translateY(0) scale(1); } 15% { transform: translateY(0) scale(1.08, 0.9); } 40% { transform: translateY(-38%) scale(0.95, 1.1); } 60% { transform: translateY(0) scale(1.06, 0.94); } 75% { transform: translateY(-12%); } 100% { transform: translateY(0) scale(1); } }
+@keyframes cfall { 0% { transform: rotate(0); } 18% { transform: rotate(calc(var(--dir, 1) * -9deg)); } 62% { transform: rotate(calc(var(--dir, 1) * 92deg)) translateX(calc(var(--dir, 1) * 4%)); } 74% { transform: rotate(calc(var(--dir, 1) * 80deg)) translateX(calc(var(--dir, 1) * 4%)); } 88% { transform: rotate(calc(var(--dir, 1) * 92deg)) translateX(calc(var(--dir, 1) * 4%)); } 100% { transform: rotate(calc(var(--dir, 1) * 90deg)) translateX(calc(var(--dir, 1) * 4%)); } }
 .csq .cp.slide { z-index: 8; animation: cjump 0.42s ease-in-out; }
 @keyframes cjump { 0% { transform: translate(var(--dx), var(--dy)) scale(1); } 50% { transform: translate(calc(var(--dx) / 2), calc(var(--dy) / 2 - 38%)) scale(1.3); } 82% { transform: translate(0, 0) scale(0.92, 1.06); } 100% { transform: none; } }
 .cpc { width: 100%; height: 100%; display: block; }
@@ -457,8 +463,7 @@ html[data-app="hub"] #app, html[data-app="ludo"] #app, html[data-app="hub"] #toh
 /* ===== Monopoli ===== */
 #ludo[data-game="monopoly"] {
   background:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 36px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 36px),
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%22240%22 viewBox=%220 0 240 240%22 fill=%22none%22 stroke=%22%23ffffff%22 stroke-width=%223%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22 opacity=%220.1%22%3E%3Cg transform=%22translate%2820 22%29 rotate%28-10 20 20%29%22%3E%3Cpath d=%22M4 20L20 6l16 14v16H4z%22/%3E%3Cpath d=%22M16 36V26h8v10%22/%3E%3C/g%3E%3Cg transform=%22translate%28140 18%29 rotate%2812 20 20%29%22%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2216%22/%3E%3Cpath d=%22M25 13c-2-2-10-2-10 3s10 3 10 8-8 5-10 3M20 9v22%22/%3E%3C/g%3E%3Cg transform=%22translate%2878 80%29 rotate%288 18 18%29%22%3E%3Crect x=%224%22 y=%224%22 width=%2232%22 height=%2232%22 rx=%226%22/%3E%3Ccircle cx=%2213%22 cy=%2213%22 r=%222.2%22 fill=%22%23ffffff%22/%3E%3Ccircle cx=%2227%22 cy=%2213%22 r=%222.2%22 fill=%22%23ffffff%22/%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%222.2%22 fill=%22%23ffffff%22/%3E%3Ccircle cx=%2213%22 cy=%2227%22 r=%222.2%22 fill=%22%23ffffff%22/%3E%3Ccircle cx=%2227%22 cy=%2227%22 r=%222.2%22 fill=%22%23ffffff%22/%3E%3C/g%3E%3Cg transform=%22translate%28180 100%29 rotate%28-8 20 20%29%22%3E%3Cpath d=%22M6 30h28M10 30V14h20v16M15 14V6h10v8%22/%3E%3C/g%3E%3Cg transform=%22translate%2818 130%29 rotate%286 20 20%29%22%3E%3Cpath d=%22M3 26l3-10h22l5 10zM6 26v6M30 26v6%22/%3E%3Ccircle cx=%2212%22 cy=%2232%22 r=%223%22/%3E%3Ccircle cx=%2227%22 cy=%2232%22 r=%223%22/%3E%3C/g%3E%3Cg transform=%22translate%28120 170%29 rotate%28-12 20 20%29%22%3E%3Cpath d=%22M6 8h28v14c0 6-6 10-14 10S6 28 6 22z%22/%3E%3Cpath d=%22M20 14v12M16 18h8%22/%3E%3C/g%3E%3Cg transform=%22translate%28196 196%29 rotate%2810 14 14%29%22%3E%3Cpath d=%22M2 14l12-10 12 10v10H2z%22/%3E%3C/g%3E%3C/svg%3E") 0 0 / 240px 240px,
     radial-gradient(circle at 12% 12%, rgba(255, 214, 90, 0.2) 0 50px, transparent 51px),
     radial-gradient(circle at 90% 85%, rgba(255, 214, 90, 0.16) 0 64px, transparent 65px),
     radial-gradient(120% 90% at 50% 25%, #1f8a6a 0, #126148 46%, #09382a 82%, #04211a 100%);

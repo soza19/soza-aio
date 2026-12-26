@@ -5,7 +5,7 @@ const START_COUNT = { P: 8, N: 2, B: 2, R: 2, Q: 1 };
 const fmt = (ms) => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };
 
 let S;
-const fresh = () => ({ ready: false, lastN: -1, sel: null, promo: null, confirm: false, timers: [], tick: 0, at: 0, st: null, prevStatus: null, prevTurn: null, ev: '', evAt: 0 });
+const fresh = () => ({ ready: false, lastN: -1, sel: null, promo: null, confirm: false, timers: [], tick: 0, at: 0, st: null, prevStatus: null, prevTurn: null, mateN: -1, mateShown: -1, mateAt: 0, ev: '', evAt: 0 });
 S = fresh();
 export function chessReset() { S.timers.forEach(clearTimeout); clearInterval(S.tick); S = fresh(); }
 
@@ -45,8 +45,17 @@ export function chessDraw(c, v) {
       c.play('step', 330); if (last.capture) c.play('capture', 360); if (last.check) c.play('six', 160); else if (last.castle || last.promo) c.play('home', 120);
     }
   }
+  // skakmat: raja yang dimatikan jatuh di petak merah dulu; layar menang + tombol baru muncul setelah animasi selesai
+  const mate = v.status === 'finished' && st.result?.type === 'checkmate' && !!last;
+  const endSound = () => c.play(v.winner === mine ? 'win' : v.winner ? 'lose' : 'turn', 600);
+  if (mate && isNew && S.ready) {
+    S.mateN = last.n; S.mateAt = Date.now();
+    S.timers.push(setTimeout(() => { S.mateShown = last.n; endSound(); if (c.L?.room) chessDraw(c, c.L.room); }, 2400));
+  }
+  const holdEnd = mate && S.mateN === last.n && S.mateShown !== last.n;
+  const mateSq = mate ? st.board.indexOf(`${st.turn}K`) : -1;
   if (S.ready) {
-    if (v.status === 'finished' && S.prevStatus !== 'finished') c.play(v.winner === mine ? 'win' : v.winner ? 'lose' : 'turn', 600);
+    if (v.status === 'finished' && S.prevStatus !== 'finished') { if (!holdEnd) endSound(); }
     else if (myTurn && S.prevTurn !== mine) c.play('turn', 250);
   }
   S.prevStatus = v.status; S.prevTurn = v.turnId;
@@ -75,7 +84,7 @@ export function chessDraw(c, v) {
     const cls = ['csq', dark ? 'dk' : 'lt'];
     if (last && (sq === last.from || sq === last.to)) cls.push('lm');
     if (S.sel === sq) cls.push('sel');
-    if (st.check === sq) cls.push('chk');
+    if (st.check === sq || sq === mateSq) cls.push('chk');
     const kids = [];
     if (col === 0) kids.push(h('i', { class: 'crk' }, String(8 - (flip ? 7 - r : r))));
     if (r === 7) kids.push(h('i', { class: 'cfl' }, 'abcdefgh'[flip ? 7 - col : col]));
@@ -83,6 +92,8 @@ export function chessDraw(c, v) {
     if (p) {
       const pc = h('div', { class: 'cp', html: pieceSvg(p) });
       if (isNew && S.ready && sq === last.to) { const [fr, fc] = pos(last.from); pc.style.setProperty('--dx', `${(fc - col) * 100}%`); pc.style.setProperty('--dy', `${(fr - r) * 100}%`); pc.classList.add('slide'); }
+      if (sq === mateSq) { pc.style.setProperty('--dir', col >= 4 ? '-1' : '1'); pc.classList.add(holdEnd ? 'cfall' : 'cfell'); }
+      if (isNew && S.ready && !mate && st.check === sq) pc.classList.add('cshock');
       kids.push(pc);
     }
     const el = h('div', { class: cls.join(' '), style: `grid-row:${r + 1};grid-column:${col + 1}`, onclick: () => tap(sq) }, kids);
@@ -119,7 +130,7 @@ export function chessDraw(c, v) {
   const confirm = S.confirm && h('div', { class: 'lwin' }, h('div', { class: 'lwincard' }, h('div', { class: 'ltitle' }, t('cResignQ')),
     h('div', { class: 'lactions' }, h('button', { class: 'lbtn blue', onclick: () => { S.confirm = false; redraw(); } }, t('back')), h('button', { class: 'lbtn red', onclick: () => { S.confirm = false; act({ type: 'resign' }); } }, t('cResign')))));
   const w = v.status === 'finished' && v.players.find((p) => p.id === v.winner);
-  const end = v.status === 'finished' && h('div', { class: 'lwin' }, h('div', { class: `lwincard${w ? ' ' + (w.color === 'k' ? 'k' : 'w') : ''}` },
+  const end = v.status === 'finished' && !holdEnd && h('div', { class: 'lwin' }, h('div', { class: `lwincard${w ? ' ' + (w.color === 'k' ? 'k' : 'w') : ''}` },
     w ? [h('span', { class: 'lcrown big', html: '<svg width="28" height="22" viewBox="0 0 28 22"><path d="M2 18L4 5l6 6 4-9 4 9 6-6 2 13z" fill="#ffd24d" stroke="#fff" stroke-width="2"/></svg>' }), c.avatar(w, 84)] : null,
     h('div', { class: 'ltitle' }, w ? (w.id === mine ? t('youWin') : t('wins', { n: w.name })) : t('cDrawT')),
     h('div', { class: 'cres' }, resultText(c, v)),
